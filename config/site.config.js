@@ -10,7 +10,7 @@ window.ANGOLON_CONFIG = {
   defaultLanguage: "hu",            // parents in Hungary land in Hungarian; learners can switch to EN at any time
 
   // Guide image. To go back to TITAN's artwork set this to "shared/img/titan.webp".
-  guideImage: "shared/img/mini-mascot.png",
+  guideImage: "shared/img/mini-mascot-s.png",
   // Guide voice clips. The recorded answers use the retired male TITAN voice, so they are off until Mini gets Emma recordings (Codex). Set true to re-enable.
   guideVoiceClips: false,
   external: {
@@ -47,6 +47,12 @@ window.ANGOLON_CONFIG = {
     // Optional AI backend for TITAN. Leave null: TITAN then uses scripted guidance only (no costs, no keys).
     titanAiEndpoint: null
   },
+
+  // Angolon Plus membership: PREPARATION ONLY. Nothing here is active and there is no authentication in this static site.
+  // Free public resources stay open. Personalised Plus practice links (plus/practice.html?...) are convenience links,
+  // NOT secure member access: anyone holding the URL can open them, so they must never contain private student data.
+  // When real membership is chosen later, point loginUrl at that provider and set enabled:true (see docs/PLUS_MEMBERSHIP_PREP.md).
+  membership: { enabled: false, loginUrl: null, memberAreaUrl: null, personalPracticePath: "plus/practice.html" },
 
   // Press and media (About me → In the media). Links only; nothing is embedded from third-party sites.
   press: {

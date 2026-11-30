@@ -104,7 +104,7 @@
   const hubOrig = AP.routes.hub;
   AP.routes.hub = function(a,b){ hubOrig(a,b); const grid = app().querySelector('.grid'); if (!grid) return;
     const card = (icon, title, sub, href) => h('a',{class:'card link v53-card',href}, h('div',{style:'font-size:2rem'},icon), h('h3',{},title), h('div',{class:'meta'},sub));
-    grid.append(card('🛠️', tr('Mistake Library','Hibatár'), tr('100 typical mistakes by topic. Write, compare, self-review.','100 tipikus hiba témák szerint. Írj, hasonlíts, értékeld magad.'), '#/fixit'),
+    grid.append(card('🛠️', tr('Mistake Library','Hibatár'), tr('236 typical mistakes by topic. Write, compare, self-review.','236 tipikus hiba témák szerint. Írj, hasonlíts, értékeld magad.'), '#/fixit'),
                 card('🤝', tr('Partner activities','Páros feladatok'), tr('30 offline and classroom activities by level.','30 offline és osztálytermi feladat szintek szerint.'), '#/activities')); };
   const labOrig = AP.routes.lab;
   AP.routes.lab = function(id){ labOrig(id); if (!id) return; const slug = decodeURIComponent(id), g = D().groups.find(x=>x.slug===slug); if (!g) return;

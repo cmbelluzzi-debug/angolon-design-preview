@@ -8,7 +8,16 @@
 (function(){
   const A = window.Angolon; if (!A) return;
   const GUIDE_IMG = (A.config && A.config.guideImage) || 'shared/img/titan.webp';
-  document.querySelectorAll('img[data-guide]').forEach(i => { i.src = A.root + GUIDE_IMG; });
+  /* Image resilience (in-app browsers such as Messenger drop requests intermittently): small files, explicit size, one cache-busted retry, then a safe fallback. */
+  function sturdy(img, fallback){
+    if (!img) return img; let tries = 0; img.decoding = 'async';
+    img.addEventListener('error', () => { tries++; const base = img.src.split('?')[0];
+      if (tries === 1) setTimeout(() => { img.src = base + '?r=' + Date.now(); }, 600);
+      else if (tries === 2 && fallback) img.src = A.root + fallback;
+      else img.style.visibility = 'hidden'; });
+    return img;
+  }
+  document.querySelectorAll('img[data-guide]').forEach(i => { sturdy(i, 'shared/img/cini-mini-guide.jpg'); i.src = A.root + GUIDE_IMG; });
   const KB = window.TITAN_KB || {intents:[]};
   const IDX = window.ANGOLON_INDEX || {lessons:[], places:[]};
   let panel, log, input, speakOn = true;
@@ -47,26 +56,29 @@
       const c = document.createElement('button'); c.className = 'btn btn-gold btn-small'; c.textContent = A.t('ui.copy'); c.style.marginTop='6px';
       c.onclick = () => A.copy(prompt, c); p.append(c); m.append(p);
     }
-    log.append(m); log.scrollTop = log.scrollHeight;
+    log.append(m); if (who === 'bot' && log.children.length > 1) log.scrollTop = Math.max(0, m.offsetTop - log.offsetTop - 6); else log.scrollTop = log.scrollHeight;
   }
-  function ask(q){ if (!q.trim()) return; add('me', q); const r = answer(q); setTimeout(() => add('bot', r.text, r.links, r.prompt), 200); }
+  function ask(q){ if (!q.trim()) return; panel.classList.add('answering'); panel.classList.remove('sugg-open'); const mo = panel.querySelector('.titan-more'); if (mo) { mo.hidden = false; mo.setAttribute('aria-expanded','false'); } add('me', q); const r = answer(q); setTimeout(() => add('bot', r.text, r.links, r.prompt), 200); }
 
   function build(){
     const fab = document.createElement('div'); fab.className = 'mini-pop'; fab.id = 'titan-fab';
     fab.innerHTML = `<div class="mini-bub" role="status" aria-live="polite"><div class="mb-tx"></div><div class="mb-ch"></div>
         <button type="button" class="mb-x" data-m="dismiss" aria-label="Dismiss Mini" title="Dismiss">✕</button></div>
-      <button type="button" class="mini-img" data-m="open" aria-label="Ask Mini"><img src="${A.root}shared/img/mini-mascot.png" alt="Mini the cat, your AngolOn guide" width="609" height="646"></button>
+      <button type="button" class="mini-img" data-m="open" aria-label="Ask Mini"><img src="${A.root}shared/img/mini-mascot-s.png" alt="Mini the cat, your AngolOn guide" width="320" height="339"></button>
       <button type="button" class="mini-chip" data-m="open"><span data-i18n="titan.ask">Ask Mini</span></button>`;
     panel = document.createElement('section'); panel.className = 'titan-panel'; panel.setAttribute('aria-label','Mini');
-    panel.innerHTML = `<div class="titan-top"><img src="${A.root}${GUIDE_IMG}" alt="Mini">
+    panel.innerHTML = `<div class="titan-top"><img src="${A.root}shared/img/mini-avatar.png" alt="Mini" width="46" height="46">
         <div class="t"><b>Mini</b><small data-i18n="titan.role"></small></div>
         <button class="titan-x" data-act="close" aria-label="Close">✕</button></div>
       <div class="titan-log" aria-live="polite"></div>
+      <button type="button" class="titan-more" hidden><span data-i18n="titan.more">More questions</span></button>
       <div class="titan-sugg"></div>
       <form class="titan-in"><input type="text" data-i18n-attr="placeholder:titan.placeholder;aria-label:titan.placeholder">
         <button type="button" class="mic" title="Microphone">🎤</button><button type="submit" data-i18n="titan.send">Ask</button></form>
       <div class="titan-foot"><span data-i18n="titan.disclaimer"></span></div>`;
     document.body.append(fab, panel);
+    sturdy(fab.querySelector('.mini-img img'), 'shared/img/cini-mini-guide.jpg'); sturdy(panel.querySelector('.titan-top img'), 'shared/img/cini-mini-guide.jpg');
+    const more = panel.querySelector('.titan-more'); more.onclick = () => { const o = panel.classList.toggle('sugg-open'); more.setAttribute('aria-expanded', o); };
     log = panel.querySelector('.titan-log'); input = panel.querySelector('input');
     wireMini(fab);
     panel.querySelector('[data-act=close]').onclick = () => toggle(false);
@@ -93,7 +105,8 @@
       else if (k === 'dismiss') { fab.classList.remove('bub-on'); try { sessionStorage.setItem(SK, '1'); } catch(_){} } });
     window.addEventListener('angolon:lang', tip); tip();
     let dis = false; try { dis = sessionStorage.getItem(SK) === '1'; } catch(_){}
-    if (!dis) setTimeout(() => { if (!panel.classList.contains('open')) fab.classList.add('bub-on'); }, 1200);
+    const phone = window.matchMedia && matchMedia('(max-width:640px)').matches, hasCard = !!document.querySelector('.titan-band');
+    if (!dis && !phone && !hasCard) setTimeout(() => { if (!panel.classList.contains('open')) fab.classList.add('bub-on'); }, 1200);
   }
   function renderSugg(){
     const s = panel.querySelector('.titan-sugg'); s.innerHTML = '';
@@ -103,7 +116,7 @@
   function toggle(open){
     panel.classList.toggle('open', open); const f = document.getElementById('titan-fab'); if (f) { f.classList.remove('min'); f.classList.toggle('hide', !!open); if (open) { f.classList.remove('bub-on'); } }
     if (open && !log.children.length) add('bot', A.t('titan.hello.' + (A.page in (KB.greet||{}) ? A.page : 'home')));
-    if (open) input.focus(); else A.stop();
+    if (open && !(window.matchMedia && matchMedia('(pointer:coarse)').matches)) input.focus(); else if (!open) A.stop();
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel && panel.classList.contains('open')) toggle(false); });
   window.Angolon.titan = {open: () => toggle(true), ask, answer};
