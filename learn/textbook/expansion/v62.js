@@ -30,18 +30,28 @@
     const q = h('input',{type:'search',class:'v53-input','aria-label':tr('Search','Keresés'),placeholder:tr('Search a topic or sentence…','Keress témát vagy mondatot…')});
     const list = h('div',{}); const done = AP.state.get('v60fix', {});
     const p = (() => { try { return JSON.parse(localStorage.getItem('angolon.profile')||'null')||{}; } catch(e){ return {}; } })(), mine = new Set(p.ints||[]);
-    const render = () => { list.innerHTML = ''; const term = q.value.trim().toLowerCase(); let shown = 0;
+    let openAll = null;
+    const render = () => { list.innerHTML = ''; const term = q.value.trim().toLowerCase(); let shown = 0, first = true;
+      const phone = window.matchMedia && matchMedia('(max-width:640px)').matches;
       Object.keys(V.cats).forEach(k => {
         const gs = D.groups.filter(g => g.cat===k).filter(g => { const i = info(g); if (!fits(i.level, sel.value)) return false; if (!term) return true;
           return i.title.toLowerCase().includes(term) || g.items.some(x=>(x.prompt+' '+x.answer).toLowerCase().includes(term)); })
           .sort((a,b) => (b.tags.some(t=>mine.has(t))-a.tags.some(t=>mine.has(t))) || b.items.length-a.items.length);
         if (!gs.length) return; shown++;
-        list.append(h('section',{class:'ml-cat'}, h('h2',{}, h('span',{class:'ml-ico'}, cat(k).icon), catName(k)),
-          h('div',{class:'ml-cards'}, gs.map(g => { const i = info(g), sc = done[g.slug];
-            return h('a',{class:'ml-card',href:'#/fixit/'+g.slug}, h('b',{}, i.title), h('span',{class:'ml-meta'}, (i.level?i.level+' · ':'')+g.items.length+tr(' sentences',' mondat')+(sc?' · ✅ '+sc:'')),
-              g.tags.some(t=>mine.has(t))?h('span',{class:'v53-real'}, tr('fits your interests','illik az érdeklődésedhez')):null); })))); });
+        const total = gs.reduce((n,g)=>n+g.items.length,0);
+        const det = h('details',{class:'ml-cat'}, h('summary',{}, h('span',{class:'ml-ico'}, cat(k).icon), h('span',{class:'ml-ct'}, h('b',{}, catName(k)), h('small',{}, gs.length+tr(' topics',' téma')+' · '+total+tr(' exercises',' feladat'))), h('span',{class:'ml-chev','aria-hidden':'true'}, '▾')),
+          h('div',{class:'ml-body'},
+            h('p',{class:'ml-catgo'}, h('a',{class:'btn small ml-go',href:'#/practice/'+k}, '⏱ '+tr('Practise this category','Gyakorold ezt a kategóriát'))),
+            h('div',{class:'ml-cards'}, gs.map(g => { const i = info(g), sc = done[g.slug];
+              return h('article',{class:'ml-card'}, h('h3',{}, i.title),
+                h('div',{class:'ml-badges'}, i.level?h('span',{class:'ml-lvl','aria-label':tr('English level','Angol szint')}, i.level):null, h('span',{class:'ml-count'}, g.items.length+tr(' exercises',' feladat')), sc?h('span',{class:'ml-done'}, '✓ '+sc):null,
+                  g.tags.some(t=>mine.has(t))?h('span',{class:'v53-real'}, tr('fits your interests','illik az érdeklődésedhez')):null),
+                h('a',{class:'btn small ml-go',href:'#/fixit/'+g.slug}, tr('Practise','Gyakorlás')+' →')); })))); 
+        det.open = openAll !== null ? openAll : (!!term || !!sel.value || (first && !phone)); first = false; list.append(det); });
       if (!shown) list.append(h('p',{class:'note'}, tr('No topic matches. Clear the search or choose another level.','Nincs találat. Töröld a keresést, vagy válassz másik szintet.'))); };
-    sel.onchange = render; q.oninput = render; root.append(h('div',{class:'pl-filters ml-filters'}, sel, q), list); render();
+    const tog = h('button',{type:'button',class:'btn small alt ml-tog'}, tr('Expand all','Mind kinyit'));
+    tog.onclick = () => { const o = !list.querySelector('details:not([open])') ? false : true; list.querySelectorAll('details').forEach(d => d.open = o); tog.textContent = o ? tr('Collapse all','Mind összecsuk') : tr('Expand all','Mind kinyit'); };
+    sel.onchange = render; q.oninput = render; root.append(h('div',{class:'pl-filters ml-filters'}, sel, q, tog), list); render();
     root.append(h('p',{class:'meta'}, tr('Your progress stays in this browser only. ','A haladásod csak ebben a böngészőben marad. '), h('a',{href:'../resources/angolon-mistake-practice.html',download:'angolon-mistake-practice.html'}, tr('Download the standalone practice file','Önálló gyakorlófájl letöltése'))));
   };
 
