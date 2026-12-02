@@ -8,6 +8,7 @@
     const name = (location.hash.match(/name=([^&]*)/) || [])[1];
     let text = ''; try { text = decodeURIComponent(m[1]); } catch(e){ return; }
     if (typeof addWords !== 'function') return;
+    if (typeof defaultProfile === 'function') draftProfile = defaultProfile('vocab');   /* lesson imports are always English/Hungarian vocabulary */
     addWords('paste');
     const ta = document.getElementById('paste-list'); if (!ta) return;
     ta.value = text;

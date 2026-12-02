@@ -40,3 +40,19 @@
 .wd-tools2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px;align-items:start}
 @media(max-width:860px){.wd-feat{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:640px){.wd-hero .wrap{grid-template-columns:1fr}.wd-glyph{display:none}.wd-cta{width:100%;justify-content:center}.wd-feat{grid-template-columns:1fr 1fr;gap:10px}.wd-f{padding:12px}.wd-f p{font-size:.84rem}.wd-f h3{font-size:1rem}.wd-f .ic{width:40px;height:40px}.wd-tools2{grid-template-columns:1fr}.wd-sets{grid-template-columns:1fr}.wd-set{min-height:0}}
+
+/* banner hero (existing Words artwork, cropped to its landscape part) */
+.wd-banner{padding:18px 0 22px;background:linear-gradient(#FBF4E2,#F4E8CF)}
+.wd-banner .wrap{display:block}
+.wd-bannerimg{border-radius:22px;overflow:hidden;border:3px solid #FBF4E2;box-shadow:0 10px 28px rgba(90,58,30,.28);max-width:1000px;margin:0 auto}
+.wd-bannerimg img{display:block;width:100%;height:auto;aspect-ratio:1024/400;object-fit:cover;object-position:50% 6.7%}   /* shows the artwork part of the original tall image */
+.wd-intro{max-width:1000px;margin:16px auto 0;text-align:left}
+.wd-intro h1{margin:.1em 0 .2em;font-size:clamp(1.6rem,4vw,2.2rem)}
+.wd-intro .lead{max-width:62ch}
+@media(max-width:640px){.wd-banner{padding:12px 0 16px}.wd-bannerimg{border-radius:16px}}
+
+.wd-ideas{margin-top:22px;background:#FBF4E2;border:1px solid #DFC48A;border-left:5px solid #8FA58A;border-radius:16px;padding:16px 18px}
+.wd-ideas h3{margin:0 0 8px;font-family:"Iowan Old Style",Palatino,Georgia,serif;color:#0B3F4C}
+.wd-ideas ul{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.wd-ideas li{background:#fff;border:1px solid #E3CFA0;border-radius:12px;padding:10px 12px;font-size:.92rem}
+@media(max-width:860px){.wd-ideas ul{grid-template-columns:1fr 1fr}}@media(max-width:560px){.wd-ideas ul{grid-template-columns:1fr}}

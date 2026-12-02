@@ -44,7 +44,7 @@
 
   /* Navigation (pass 3): Home | Lessons | For Parents | Services | Media | More, plus Facebook and EN/HU. */
   const NAV = [
-    ['home','','nav.home2'], ['learn','learn/','nav.lessons'], ['parents','parents/','nav.parents'],
+    ['home','','nav.home2'], ['learn','learn/','nav.lessons'], ['words','words/','nav.words.tab'], ['parents','parents/','nav.parents'],
     ['services','services/','nav.services'], ['media','media/','nav.media']
   ];
   const MORE = [
@@ -109,7 +109,7 @@
       <div class="f-brand"><img src="${ROOT}shared/media/angolon-logo-v3-sm.webp" alt="AngolOn" width="204" height="68"><p data-i18n="brand.tagline3"></p>
         <p>${c.email ? `<a href="mailto:${c.email}">${c.email}</a><br>` : ''}${c.phone ? `<a href="tel:${c.phone.replace(/\s/g,'')}">${c.phone}</a>` : ''}</p>
         <a class="f-fb" href="${ext.facebook||'#'}" target="_blank" rel="noopener">${FB_SVG}<span data-i18n="ui.fbAngolon"></span></a></div>
-      <div><b class="h" data-i18n="foot.learn"></b>${L('test/','nav.test')}${L('levels/','nav.levels')}${L('learn/','nav.lessons')}${L('words/','nav.words')}${L('methodology/','nav.methodology')}${L('titan/','nav.titan')}</div>
+      <div><b class="h" data-i18n="foot.learn"></b>${L('test/','nav.test')}${L('levels/','nav.levels')}${L('learn/','nav.lessons')}${L('progress/','nav.skills')}${L('words/','nav.words')}${L('methodology/','nav.methodology')}${L('titan/','nav.titan')}</div>
       <div><b class="h" data-i18n="nav.services"></b>${L('services/','foot.allServices')}${L('plus/','nav.plus')}${L('camps/','nav.camps')}${L('prime-kids/','nav.primekids')}${L('flowpoint/','nav.flowpoint')}${L('parents/','nav.parents')}</div>
       <div><b class="h" data-i18n="nav.more"></b>${L('about/','nav.about')}${L('media/','nav.media')}${L('create/','nav.create')}${L('worlds/','nav.worlds')}${L('about/#contact','nav.contact')}${X(ext.learnHub,'foot.hub')}${X(ext.mainSite,'ui.mainSite')}</div>
       </div>

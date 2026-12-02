@@ -16,6 +16,34 @@ let lessonRun = null;
 let learningLanguage = readLocalText(LANGUAGE_KEY, 'en') === 'hu' ? 'hu' : 'en';
 let lessonProgress = readLocalJson(LESSON_PROGRESS_KEY, {});
 
+/* ===== General-purpose study sets (2026-12): any subject, any language =====
+   Backward compatible: a set may carry an optional `profile` {kind, aLabel, bLabel, subject}. Sets without one are the original
+   English/Hungarian vocabulary sets. Items keep the same fields (en = front side, hu = back side), so every saved set,
+   backup, export, import and lesson link keeps working unchanged. */
+const UI_LANG_KEY = 'angolon.lang';
+const uiLang = () => { try { return localStorage.getItem(UI_LANG_KEY) === 'en' ? 'en' : 'hu'; } catch (_) { return 'hu'; } };
+const L = (en, hu) => uiLang() === 'en' ? en : hu;
+const KINDS = {
+  vocab:   { en:'Bilingual vocabulary', hu:'Kétnyelvű szókincs', a:['English','English'], b:['Hungarian','Hungarian'], unit:['word','words','szó','szó'] },
+  terms:   { en:'Term and definition', hu:'Fogalom és meghatározás', a:['Term','Fogalom'], b:['Definition','Meghatározás'], unit:['card','cards','kártya','kártya'] },
+  qa:      { en:'Question and answer', hu:'Kérdés és válasz', a:['Question','Kérdés'], b:['Answer','Válasz'], unit:['card','cards','kártya','kártya'] },
+  picture: { en:'Pictures and visual identification', hu:'Képek és vizuális azonosítás', a:['Name','Név'], b:['Description (optional)','Leírás (nem kötelező)'], unit:['card','cards','kártya','kártya'] }
+};
+const SUBJECTS = ['History','Biology','Geography','Mathematics','Physics','Chemistry','Literature','Languages','English','Exam preparation'];
+const SUBJECTS_HU = ['Történelem','Biológia','Földrajz','Matematika','Fizika','Kémia','Irodalom','Nyelvek','Angol','Vizsgafelkészítés'];
+const kindKey = k => KINDS[k] ? k : 'vocab';
+function defaultProfile(kind = 'vocab') {
+  kind = kindKey(kind); const d = KINDS[kind], hu = uiLang() !== 'en';
+  return { kind, aLabel: kind === 'vocab' ? 'English' : d.a[hu ? 1 : 0], bLabel: kind === 'vocab' ? 'Hungarian' : d.b[hu ? 1 : 0], subject: '' };
+}
+const profileOf = set => { const p = set?.profile || {}; const d = defaultProfile(p.kind); return { kind: d.kind, aLabel: String(p.aLabel || (p.kind ? d.aLabel : 'English')), bLabel: String(p.bLabel || (p.kind ? d.bLabel : 'Hungarian')), subject: String(p.subject || '') }; };
+const labelText = x => x === 'English' ? L('English','Angol') : x === 'Hungarian' ? L('Hungarian','Magyar') : x;
+const unitOf = (set, n) => { const u = KINDS[profileOf(set).kind].unit, hu = uiLang() !== 'en'; return hu ? u[2] : (n === 1 ? u[0] : u[1]); };
+const countText = (set, n) => `${n} ${unitOf(set, n)}`;
+const isEnglishVocab = set => { const p = profileOf(set); return p.kind === 'vocab' && normalize(p.aLabel) === 'english'; };
+const defaultDirection = set => profileOf(set).kind === 'vocab' ? 'hu-en' : 'en-hu';
+let draftProfile = defaultProfile('vocab');
+
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
@@ -135,13 +163,13 @@ function toast(message) {
 
 function home() {
   show(`<p class="tagline">Build your English. One word at a time.</p>
-    <button class="menu-card primary" onclick="chooseSet()"><span class="menu-icon">▤</span><span><h3>Study My Words</h3><p>Start practicing</p></span><span class="chev">›</span></button>
-    <button class="menu-card" onclick="addWords()"><span class="menu-icon">＋</span><span><h3>Add Words</h3><p>Type, paste, or add a picture</p></span><span class="chev">›</span></button>
-    <button class="menu-card" onclick="mySets()"><span class="menu-icon">▰</span><span><h3>My Sets</h3><p>View and manage saved words</p></span><span class="chev">›</span></button>
-    <button class="menu-card" onclick="wordsToPractice()"><span class="menu-icon">↻</span><span><h3>Words to Practice</h3><p>${needsPracticeCount()} ${needsPracticeCount() === 1 ? 'word needs' : 'words need'} more practice</p></span><span class="chev">›</span></button>
-    <button class="menu-card" onclick="miniLessons()"><span class="menu-icon">✦</span><span><h3>Mini Lessons</h3><p>Real mistakes. Quick fixes.</p></span><span class="chev">›</span></button>
-    <div class="home-more"><button class="menu-card compact" onclick="learningMethod()"><span class="menu-icon">↻</span><span><h3>How Angolon Works</h3><p>Use it. Notice it. Meet it again.</p></span><span class="chev">›</span></button>
-    <button class="menu-card compact" onclick="realLifeEnglish()"><span class="menu-icon">◎</span><span><h3>Use English for Real</h3><p>Ideas beyond school</p></span><span class="chev">›</span></button></div>`);
+    <button class="menu-card primary" onclick="chooseSet()"><span class="menu-icon">▤</span><span><h3>${L('Study My Sets','Tanulás a készleteimmel')}</h3><p>${L('Flashcards, quizzes, written answers','Kártyák, kvízek, írásbeli válaszok')}</p></span><span class="chev">›</span></button>
+    <button class="menu-card" onclick="addWords()"><span class="menu-icon">＋</span><span><h3>${L('Create a Set','Új készlet')}</h3><p>${L('Any subject, any language, with pictures','Bármilyen tantárgy és nyelv, képekkel')}</p></span><span class="chev">›</span></button>
+    <button class="menu-card" onclick="mySets()"><span class="menu-icon">▰</span><span><h3>${L('My Sets','Készleteim')}</h3><p>${L('View, edit, back up','Megtekintés, szerkesztés, mentés')}</p></span><span class="chev">›</span></button>
+    <button class="menu-card" onclick="wordsToPractice()"><span class="menu-icon">↻</span><span><h3>${L('To Practise Again','Újra gyakorolandó')}</h3><p>${needsPracticeCount()} ${L(needsPracticeCount() === 1 ? 'card needs' : 'cards need', 'kártya vár')} ${L('more practice','további gyakorlásra')}</p></span><span class="chev">›</span></button>
+    <button class="menu-card" onclick="miniLessons()"><span class="menu-icon">✦</span><span><h3>${L('English Mini Lessons','Angol minileckék')}</h3><p>${L('Real mistakes. Quick fixes.','Valódi hibák. Gyors javítások.')}</p></span><span class="chev">›</span></button>
+    <div class="home-more"><button class="menu-card compact" onclick="learningMethod()"><span class="menu-icon">↻</span><span><h3>${L('How Angolon Works','Hogyan működik az Angolon')}</h3><p>${L('Use it. Notice it. Meet it again.','Használd. Vedd észre. Találkozz vele újra.')}</p></span><span class="chev">›</span></button>
+    <button class="menu-card compact" onclick="realLifeEnglish()"><span class="menu-icon">◎</span><span><h3>${L('Use English for Real','Használd az angolt valóban')}</h3><p>${L('Ideas beyond school','Ötletek az iskolán túl')}</p></span><span class="chev">›</span></button></div>`);
 }
 
 function learningMethod() {
@@ -164,23 +192,38 @@ function realLifeEnglish() {
   show(`<button class="back" onclick="home()">‹ Home</button>${languageSwitch('realLifeEnglish')}<p class="eyebrow">${textFor(i18n('Ideas, not homework','Ötletek, nem házi feladat'))}</p><h2>${textFor(i18n('Use English for real','Használd az angolt valódi helyzetekben'))}</h2><p class="lead">${textFor(i18n('Pick one that sounds fun or useful. Even ten minutes counts.','Válassz olyat, ami érdekesnek vagy hasznosnak tűnik. Már tíz perc is számít.'))}</p><div class="idea-list">${ideas.map((idea,index) => `<div class="card idea-card"><span>${index+1}</span><p>${esc(textFor(idea))}</p></div>`).join('')}</div>`, 'Use English for Real');
 }
 
+function subjectOptions() { return (uiLang() === 'en' ? SUBJECTS : SUBJECTS_HU).map(x => `<option value="${esc(x)}">`).join(''); }
+function profileFields(p) {
+  return `<div class="profile-box"><label for="set-kind">${L('What are you studying?','Mit tanulsz?')}</label>
+    <select id="set-kind" onchange="kindChanged()">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${esc(uiLang() === 'en' ? v.en : v.hu)}</option>`).join('')}</select>
+    <div class="details-grid"><div><label class="compact-label" for="side-a">${L('Front side (term, question, word)','Elülső oldal (fogalom, kérdés, szó)')}</label><input id="side-a" value="${esc(p.aLabel)}" autocomplete="off"></div>
+      <div><label class="compact-label" for="side-b">${L('Back side (definition, answer, meaning)','Hátoldal (meghatározás, válasz, jelentés)')}</label><input id="side-b" value="${esc(p.bLabel)}" autocomplete="off"></div>
+      <div class="wide"><label class="compact-label" for="set-subject">${L('Subject (optional)','Tantárgy (nem kötelező)')}</label><input id="set-subject" list="subject-list" value="${esc(p.subject)}" autocomplete="off" placeholder="${L('History, Biology, Geography, Maths…','Történelem, biológia, földrajz, matematika…')}"><datalist id="subject-list">${subjectOptions()}</datalist></div></div></div>`;
+}
+function readProfile() {
+  const kind = kindKey($('#set-kind')?.value || draftProfile.kind);
+  return { kind, aLabel: ($('#side-a')?.value || '').trim() || defaultProfile(kind).aLabel, bLabel: ($('#side-b')?.value || '').trim() || defaultProfile(kind).bLabel, subject: ($('#set-subject')?.value || '').trim() };
+}
+function kindChanged() { const d = defaultProfile($('#set-kind').value); $('#side-a').value = d.aLabel; $('#side-b').value = d.bLabel; }
 function addWords(tab = 'paste') {
-  show(`<button class="back" onclick="home()">‹ Home</button><div class="card"><p class="eyebrow">Create a vocabulary set</p><h2>Add Words</h2>
-    <div class="segmented" role="tablist" aria-label="Add words method">
-      <button class="${tab === 'paste' ? 'active' : ''}" onclick="addWords('paste')">Paste List</button>
-      <button class="${tab === 'type' ? 'active' : ''}" onclick="startManual(false)">Type One</button>
-      <button class="${tab === 'picture' ? 'active' : ''}" onclick="startManual(true)">Add Picture</button>
+  const p = draftProfile = (editorMode === 'new' && draftProfile) ? draftProfile : defaultProfile('vocab');
+  show(`<button class="back" onclick="home()">‹ ${L('Home','Főoldal')}</button><div class="card"><p class="eyebrow">${L('Create a study set','Tanulókészlet létrehozása')}</p><h2>${L('Create a Set','Új készlet')}</h2>
+    ${profileFields(p)}
+    <div class="segmented" role="tablist" aria-label="${L('Add cards method','Kártyák hozzáadása')}">
+      <button class="${tab === 'paste' ? 'active' : ''}" onclick="addWords('paste')">${L('Paste List','Lista beillesztése')}</button>
+      <button class="${tab === 'type' ? 'active' : ''}" onclick="startManual(false)">${L('Type One','Egyenként')}</button>
+      <button class="${tab === 'picture' ? 'active' : ''}" onclick="startManual(true)">${L('Add Picture','Kép hozzáadása')}</button>
     </div>
-    <p>Paste one pair per line. English is required; Hungarian is optional.</p>
-    <label for="paste-list">Word list</label><textarea id="paste-list" placeholder="earthquake = földrengés\nstorage = tárhely\ngoalkeeper = kapus\nphotography = fényképezés\ncommunity service = közösségi szolgálat"></textarea>
-    <p class="hint">Accepted separators: =, tab, semicolon, or an unambiguous comma.</p>
-    <button class="btn" onclick="previewPaste()">Preview Words</button></div>`, 'Add Words');
+    <p>${L('Paste one card per line: front = back. The front side is required; the back side is optional.','Soronként egy kártya: elülső oldal = hátoldal. Az elülső oldal kötelező, a hátoldal nem.')}</p>
+    <label for="paste-list">${L('List','Lista')}</label><textarea id="paste-list" placeholder="${L('earthquake = földrengés\nWho wrote the Anthem? = Kölcsey Ferenc\nmitochondria = the powerhouse of the cell','Mohács = 1526, az oszmánok győztek\nMi a fotoszintézis? = A növények fényenergiát alakítanak át\nfölrengés = earthquake')}"></textarea>
+    <p class="hint">${L('Accepted separators: =, tab, semicolon, | or an unambiguous comma.','Elválasztó lehet: =, tabulátor, pontosvessző, | vagy egyértelmű vessző.')}</p>
+    <button class="btn" onclick="previewPaste()">${L('Preview','Előnézet')}</button></div>`, L('Create a Set','Új készlet'));
 }
 
 function parseList(text) {
   const lines = String(text).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
   return lines.map(line => {
-    const separator = line.includes('=') ? '=' : line.includes('\t') ? '\t' : line.includes(';') ? ';' : (line.match(/,/g) || []).length === 1 ? ',' : null;
+    const separator = line.includes('=') ? '=' : line.includes('\t') ? '\t' : line.includes(';') ? ';' : line.includes(' | ') ? ' | ' : line.includes('|') ? '|' : (line.match(/,/g) || []).length === 1 ? ',' : null;
     if (!separator) return blankItem({ en: line });
     const parts = line.split(separator); return blankItem({ en: (parts.shift() || '').trim(), hu: parts.join(separator === '\t' ? ' ' : separator).trim() });
   }).filter(item => item.en);
@@ -188,42 +231,46 @@ function parseList(text) {
 
 function previewPaste() {
   const items = parseList($('#paste-list').value);
-  if (!items.length) return toast('Paste at least one English word first.');
-  draftItems = items; editorMode = 'new'; renderEditor(defaultSetName());
+  if (!items.length) return toast(L('Paste at least one line first.','Illessz be legalább egy sort.'));
+  draftProfile = readProfile(); draftItems = items; editorMode = 'new'; renderEditor(defaultSetName());
 }
 
 function startManual(pictureFirst) {
-  draftItems = [blankItem()]; editorMode = 'new'; renderEditor(defaultSetName());
+  draftProfile = readProfile(); draftItems = [blankItem()]; editorMode = 'new'; renderEditor(defaultSetName());
   if (pictureFirst) setTimeout(() => $('#picture-0')?.click(), 50);
 }
 
-function defaultSetName() { return `My Words ${new Date().toLocaleDateString('en-US')}`; }
+function defaultSetName() { const sub = draftProfile?.subject; return `${sub || (draftProfile?.kind && draftProfile.kind !== 'vocab' ? L('My Cards','Kártyáim') : 'My Words')} ${new Date().toLocaleDateString('en-US')}`; }
 
 function renderEditor(name = '') {
-  show(`<button class="back" onclick="${editorMode === 'edit' ? `openSet('${currentSetId}')` : 'addWords()'}">‹ ${editorMode === 'edit' ? 'Set' : 'Add Words'}</button>
-    <div class="card"><p class="eyebrow">${editorMode === 'edit' ? 'Edit set' : 'Preview before saving'}</p><h2>${editorMode === 'edit' ? 'Edit Words' : 'Preview Your Words'}</h2>
-      <label for="set-name">Set name</label><input id="set-name" value="${esc(name)}" autocomplete="off">
+  const kind = KINDS[draftProfile.kind];
+  show(`<button class="back" onclick="${editorMode === 'edit' ? `openSet('${currentSetId}')` : 'addWords()'}">‹ ${editorMode === 'edit' ? L('Set','Készlet') : L('Create a Set','Új készlet')}</button>
+    <div class="card"><p class="eyebrow">${editorMode === 'edit' ? L('Edit set','Készlet szerkesztése') : L('Preview before saving','Előnézet mentés előtt')}</p><h2>${editorMode === 'edit' ? L('Edit Cards','Kártyák szerkesztése') : L('Preview Your Set','A készlet előnézete')}</h2>
+      <label for="set-name">${L('Set name','A készlet neve')}</label><input id="set-name" value="${esc(name)}" autocomplete="off">
+      ${profileFields(draftProfile)}
       <div id="word-editors">${draftItems.map(editorItemHtml).join('')}</div>
-      <div class="actions"><button class="btn secondary" onclick="addDraftItem()">＋ Add Word</button><button class="btn" onclick="saveEditor()">${editorMode === 'edit' ? 'Save Changes' : 'Save Set'}</button></div>
-    </div>`, editorMode === 'edit' ? 'Edit Set' : 'Preview');
+      <div class="actions"><button class="btn secondary" onclick="addDraftItem()">＋ ${L('Add Card','Kártya hozzáadása')}</button><button class="btn" onclick="saveEditor()">${editorMode === 'edit' ? L('Save Changes','Módosítások mentése') : L('Save Set','Készlet mentése')}</button></div>
+    </div>`, editorMode === 'edit' ? L('Edit Set','Készlet szerkesztése') : L('Preview','Előnézet'));
 }
 
 function editorItemHtml(item, index) {
-  return `<section class="word-editor" data-index="${index}"><div class="word-head"><strong>Word ${index + 1}</strong><button class="btn danger small" onclick="removeDraftItem(${index})" aria-label="Delete word ${index + 1}">Delete</button></div>
+  const p = draftProfile, a = labelText(p.aLabel), b = labelText(p.bLabel), vocab = p.kind === 'vocab';
+  return `<section class="word-editor" data-index="${index}"><div class="word-head"><strong>${L('Card','Kártya')} ${index + 1}</strong><button class="btn danger small" onclick="removeDraftItem(${index})" aria-label="${L('Delete card','Kártya törlése')} ${index + 1}">${L('Delete','Törlés')}</button></div>
     <div class="details-grid">
-      <div><label class="compact-label">English *</label><input class="field-en" value="${esc(item.en)}" autocomplete="off"></div>
-      <div><label class="compact-label">Hungarian</label><input class="field-hu" value="${esc(item.hu)}" autocomplete="off"></div>
-      <div class="wide"><label class="compact-label">English definition</label><input class="field-definition" value="${esc(item.definition)}"></div>
-      <div class="wide"><label class="compact-label">English example</label><input class="field-example-en" value="${esc(item.exampleEn)}"></div>
-      <div class="wide"><label class="compact-label">Hungarian example</label><input class="field-example-hu" value="${esc(item.exampleHu)}"></div>
-      <div class="wide"><label class="compact-label">Alternate accepted answers <span class="hint">(comma separated)</span></label><input class="field-alts" value="${esc(item.alternateAnswers.join(', '))}"></div>
+      <div><label class="compact-label">${esc(a)} *</label>${vocab ? `<input class="field-en" value="${esc(item.en)}" autocomplete="off">` : `<textarea class="field-en" rows="2">${esc(item.en)}</textarea>`}</div>
+      <div><label class="compact-label">${esc(b)}</label>${vocab ? `<input class="field-hu" value="${esc(item.hu)}" autocomplete="off">` : `<textarea class="field-hu" rows="2">${esc(item.hu)}</textarea>`}</div>
+      <div class="wide"><label class="compact-label">${L('Extra explanation (optional)','Kiegészítő magyarázat (nem kötelező)')}</label><input class="field-definition" value="${esc(item.definition)}"></div>
+      <div class="wide"><label class="compact-label">${L('Example (optional)','Példa (nem kötelező)')}: ${esc(a)}</label><input class="field-example-en" value="${esc(item.exampleEn)}"></div>
+      <div class="wide"><label class="compact-label">${L('Example (optional)','Példa (nem kötelező)')}: ${esc(b)}</label><input class="field-example-hu" value="${esc(item.exampleHu)}"></div>
+      <div class="wide"><label class="compact-label">${L('Other accepted answers','További elfogadott válaszok')} <span class="hint">(${L('comma separated','vesszővel elválasztva')})</span></label><input class="field-alts" value="${esc(item.alternateAnswers.join(', '))}"></div>
     </div>
-    <label class="compact-label" for="picture-${index}">Picture (optional)</label><input id="picture-${index}" type="file" accept="image/*" onchange="pictureChanged(this,${index})">
-    ${item.picture ? `<div class="picture-preview"><img class="thumb" src="${item.picture}" alt="Picture for ${esc(item.en || `word ${index + 1}`)}"><span class="stack"><button class="btn secondary small" onclick="$('#picture-${index}').click()">Replace</button><button class="btn danger small" onclick="removePicture(${index})">Remove</button></span></div>` : '<p class="hint">On a phone, the picker can offer the camera or photo library.</p>'}
+    <label class="compact-label" for="picture-${index}">${L('Picture (optional)','Kép (nem kötelező)')}</label><input id="picture-${index}" type="file" accept="image/*" onchange="pictureChanged(this,${index})">
+    ${item.picture ? `<div class="picture-preview"><img class="thumb" src="${item.picture}" alt="${esc(item.en || `${index + 1}`)}"><span class="stack"><button class="btn secondary small" onclick="$('#picture-${index}').click()">${L('Replace','Csere')}</button><button class="btn danger small" onclick="removePicture(${index})">${L('Remove','Eltávolítás')}</button></span></div>` : `<p class="hint">${L('On a phone, the picker can offer the camera or photo library.','Telefonon a választó felajánlhatja a kamerát vagy a fotótárat.')}</p>`}
   </section>`;
 }
 
 function collectDraft() {
+  if ($('#set-kind')) draftProfile = readProfile();
   $$('.word-editor').forEach(section => {
     const i = Number(section.dataset.index), old = draftItems[i] || blankItem();
     draftItems[i] = { ...old, en: $('.field-en', section).value.trim(), hu: $('.field-hu', section).value.trim(), definition: $('.field-definition', section).value.trim(), exampleEn: $('.field-example-en', section).value.trim(), exampleHu: $('.field-example-hu', section).value.trim(), alternateAnswers: $('.field-alts', section).value.split(',').map(x => x.trim()).filter(Boolean), updatedAt: nowIso() };
@@ -261,23 +308,25 @@ function resizeImage(file) {
 }
 
 async function saveEditor() {
-  const items = collectDraft(), name = $('#set-name').value.trim() || defaultSetName();
-  if (!items.length) return toast('Add at least one English word.');
+  const items = collectDraft(), name = $('#set-name').value.trim() || defaultSetName(), profile = { ...draftProfile };
+  if (!items.length) return toast(L('Add at least one card with a front side.','Adj hozzá legalább egy kártyát elülső oldallal.'));
   try {
     if (editorMode === 'edit') {
-      const existing = currentSet(); Object.assign(existing, { name, items, updatedAt: nowIso() }); await dbPut(existing);
+      const existing = currentSet(); Object.assign(existing, { name, items, profile, updatedAt: nowIso() }); await dbPut(existing);
     } else {
-      const set = { id: uid(), name, items, createdAt: nowIso(), updatedAt: nowIso() }; await dbPut(set); sets.unshift(set); currentSetId = set.id;
+      const set = { id: uid(), name, items, profile, createdAt: nowIso(), updatedAt: nowIso() }; await dbPut(set); sets.unshift(set); currentSetId = set.id;
     }
-    await loadSets(); mySets(); toast(editorMode === 'edit' ? 'Changes saved.' : 'Set saved on this device.');
-  } catch (_) { toast('This browser could not save the set. Export a backup if possible.'); }
+    await loadSets(); mySets(); toast(editorMode === 'edit' ? L('Changes saved.','Módosítások mentve.') : L('Set saved on this device.','A készlet mentve ezen az eszközön.'));
+  } catch (_) { toast(L('This browser could not save the set. Export a backup if possible.','A böngésző nem tudta menteni a készletet. Ha lehet, exportálj biztonsági mentést.')); }
 }
 
+function setThumb(set) { return set.items.some(x => x.picture) ? `<img class="thumb" src="${set.items.find(x => x.picture).picture}" alt="">` : ''; }
+function setChips(set) { const p = profileOf(set); return `<div class="chips-row"><span class="pill">${esc(uiLang() === 'en' ? KINDS[p.kind].en : KINDS[p.kind].hu)}</span>${p.subject ? `<span class="pill subject">${esc(p.subject)}</span>` : ''}${p.kind === 'vocab' ? `<span class="pill">${esc(labelText(p.aLabel))} ↔ ${esc(labelText(p.bLabel))}</span>` : ''}</div>`; }
 function mySets() {
-  show(`<button class="back" onclick="home()">‹ Home</button><p class="eyebrow">Your vocabulary</p><h2>My Sets</h2>
-    <div class="card needs-practice-card"><h3>Words to Practice</h3><p>${needsPracticeCount() ? `${needsPracticeCount()} ${needsPracticeCount() === 1 ? 'word is' : 'words are'} ready to practise again.` : 'Words you miss will appear here automatically.'}</p><button class="btn secondary" onclick="wordsToPractice()">Open Words to Practice</button></div>
-    ${sets.length ? sets.map(set => `<div class="card set-card"><div class="set-info">${set.items.some(x => x.picture) ? `<img class="thumb" src="${set.items.find(x => x.picture).picture}" alt="">` : ''}<h3>${esc(set.name)}</h3><div class="meta">${set.items.length} ${set.items.length === 1 ? 'word' : 'words'}</div>${statusSummary(set.items)}</div><div class="set-actions"><button class="btn secondary" onclick="viewSetWords('${set.id}')">View Words</button><button class="btn" onclick="openSet('${set.id}')">Open</button></div></div>`).join('') : `<div class="card empty"><h3>No saved sets yet</h3><p>Add a few words to begin.</p><button class="btn" onclick="addWords()">Add Words</button></div>`}
-    <div class="card"><h3>Backup</h3><p>Export every set—including pictures—to JSON. Imports are validated and merged, so existing sets are not replaced.</p><div class="row"><button class="btn secondary" onclick="exportBackup()">Export Backup</button><label class="btn secondary file-label">Import Backup<input type="file" accept="application/json,.json" onchange="importBackup(this.files[0])"></label></div></div>`, 'My Sets');
+  show(`<button class="back" onclick="home()">‹ ${L('Home','Főoldal')}</button><p class="eyebrow">${L('Your study sets','A tanulókészleteid')}</p><h2>${L('My Sets','Készleteim')}</h2>
+    <div class="card needs-practice-card"><h3>${L('To Practise Again','Újra gyakorolandó')}</h3><p>${needsPracticeCount() ? L(`${needsPracticeCount()} ${needsPracticeCount() === 1 ? 'card is' : 'cards are'} ready to practise again.`, `${needsPracticeCount()} kártya vár újragyakorlásra.`) : L('Cards you miss will appear here automatically.','A hibázott kártyák automatikusan itt jelennek meg.')}</p><button class="btn secondary" onclick="wordsToPractice()">${L('Open','Megnyitás')}</button></div>
+    ${sets.length ? sets.map(set => `<div class="card set-card"><div class="set-info">${setThumb(set)}<h3>${esc(set.name)}</h3><div class="meta">${countText(set, set.items.length)}</div>${setChips(set)}${statusSummary(set.items)}</div><div class="set-actions"><button class="btn secondary" onclick="viewSetWords('${set.id}')">${L('View','Megtekintés')}</button><button class="btn" onclick="openSet('${set.id}')">${L('Open','Megnyitás')}</button></div></div>`).join('') : `<div class="card empty"><h3>${L('No saved sets yet','Még nincs mentett készlet')}</h3><p>${L('Create a set to begin.','Hozz létre egy készletet a kezdéshez.')}</p><button class="btn" onclick="addWords()">${L('Create a Set','Új készlet')}</button></div>`}
+    <div class="card"><h3>${L('Backup','Biztonsági mentés')}</h3><p>${L('Export every set, including pictures, to JSON. Imports are validated and merged, so existing sets are not replaced.','Exportáld az összes készletet képekkel együtt JSON-ba. Az importálás ellenőrzött és összefésüli az adatokat, a meglévő készletek nem íródnak felül.')}</p><div class="row"><button class="btn secondary" onclick="exportBackup()">${L('Export Backup','Mentés exportálása')}</button><label class="btn secondary file-label">${L('Import Backup','Mentés importálása')}<input type="file" accept="application/json,.json" onchange="importBackup(this.files[0])"></label></div></div>`, L('My Sets','Készleteim'));
 }
 
 function wordListHtml(items) {
@@ -285,31 +334,31 @@ function wordListHtml(items) {
 }
 
 function viewSetWords(id) {
-  currentSetId = id; const set = currentSet(); if (!set) return mySets();
-  show(`<button class="back" onclick="mySets()">‹ Back to My Sets</button><p class="eyebrow">View words</p><h2>${esc(set.name)}</h2><p class="lead">English and Hungarian together.</p>${wordListHtml(set.items)}<button class="btn" style="width:100%;margin-top:14px" onclick="openSet('${set.id}')">Open Set</button>`, `View ${set.name}`);
+  currentSetId = id; const set = currentSet(); if (!set) return mySets(); const p = profileOf(set);
+  show(`<button class="back" onclick="mySets()">‹ ${L('Back to My Sets','Vissza a készleteimhez')}</button><p class="eyebrow">${L('View cards','Kártyák megtekintése')}</p><h2>${esc(set.name)}</h2><p class="lead">${esc(labelText(p.aLabel))} · ${esc(labelText(p.bLabel))}</p>${wordListHtml(set.items)}<button class="btn" style="width:100%;margin-top:14px" onclick="openSet('${set.id}')">${L('Open Set','Készlet megnyitása')}</button>`, `${set.name}`);
 }
 
 function wordsToPractice() {
   const groups = sets.map(set => ({ set, items:needsPracticeItems(set) })).filter(group => group.items.length);
-  show(`<button class="back" onclick="home()">‹ Home</button><p class="eyebrow">Repeat problem words</p><h2>Words to Practice</h2><p class="lead">Words you miss stay here until you practise them successfully.</p>${groups.length ? groups.map(({set,items}) => `<div class="card"><span class="pill">${items.length} ${items.length === 1 ? 'word' : 'words'}</span><h3>${esc(set.name)}</h3>${wordListHtml(items)}<button class="btn" style="width:100%;margin-top:14px" onclick="startNeedPractice('${set.id}')">Practice These Words</button></div>`).join('') : `<div class="card empty"><h3>No problem words right now</h3><p>When a word is marked Needs Practice, it will appear here.</p><button class="btn" onclick="chooseSet()">Study My Words</button></div>`}`, 'Words to Practice');
+  show(`<button class="back" onclick="home()">‹ ${L('Home','Főoldal')}</button><p class="eyebrow">${L('Repeat problem cards','A nehéz kártyák ismétlése')}</p><h2>${L('To Practise Again','Újra gyakorolandó')}</h2><p class="lead">${L('Cards you miss stay here until you practise them successfully.','A hibázott kártyák itt maradnak, amíg sikeresen nem gyakorolod őket.')}</p>${groups.length ? groups.map(({set,items}) => `<div class="card"><span class="pill">${countText(set, items.length)}</span><h3>${esc(set.name)}</h3>${wordListHtml(items)}<button class="btn" style="width:100%;margin-top:14px" onclick="startNeedPractice('${set.id}')">${L('Practise These','Gyakorold ezeket')}</button></div>`).join('') : `<div class="card empty"><h3>${L('Nothing to repeat right now','Most nincs mit ismételni')}</h3><p>${L('When a card is marked Needs Practice, it will appear here.','Amikor egy kártya „Gyakorolni kell” jelölést kap, itt jelenik meg.')}</p><button class="btn" onclick="chooseSet()">${L('Study My Sets','Tanulás a készleteimmel')}</button></div>`}`, L('To Practise Again','Újra gyakorolandó'));
 }
 
 function startNeedPractice(id) {
   currentSetId = id;
-  startPractice('flash', 'hu-en', true);
+  startPractice('flash', defaultDirection(currentSet()), true);
 }
 
 function openSet(id) {
   currentSetId = id; const set = currentSet(); if (!set) return mySets();
-  show(`<button class="back" onclick="mySets()">‹ My Sets</button><div class="card"><span class="pill">${set.items.length} ${set.items.length === 1 ? 'word' : 'words'}</span><h2>${esc(set.name)}</h2>
+  show(`<button class="back" onclick="mySets()">‹ ${L('My Sets','Készleteim')}</button><div class="card"><span class="pill">${countText(set, set.items.length)}</span><h2>${esc(set.name)}</h2>${setChips(set)}
     ${statusSummary(set.items)}
-    <button class="menu-card primary" onclick="modeMenu()"><span class="menu-icon">▶</span><span><h3>Practice</h3><p>Choose a mode and direction</p></span><span class="chev">›</span></button>
-    <button class="menu-card" onclick="viewSetWords('${set.id}')"><span class="menu-icon">≡</span><span><h3>View Words</h3><p>See English and Hungarian together</p></span><span class="chev">›</span></button>
-    <button class="menu-card" onclick="editSet()"><span class="menu-icon">✎</span><span><h3>Edit Words</h3><p>Rename, add pictures, or update details</p></span><span class="chev">›</span></button>
-    <div class="row"><button class="btn secondary" onclick="exportOneSet('${set.id}')">Export Set</button><button class="btn danger" onclick="deleteSetPrompt('${set.id}')">Delete Set</button></div></div>`, set.name);
+    <button class="menu-card primary" onclick="modeMenu()"><span class="menu-icon">▶</span><span><h3>${L('Practise','Gyakorlás')}</h3><p>${L('Choose a mode and direction','Válassz módot és irányt')}</p></span><span class="chev">›</span></button>
+    <button class="menu-card" onclick="viewSetWords('${set.id}')"><span class="menu-icon">≡</span><span><h3>${L('View Cards','Kártyák megtekintése')}</h3><p>${L('See both sides together','Mindkét oldal együtt')}</p></span><span class="chev">›</span></button>
+    <button class="menu-card" onclick="editSet()"><span class="menu-icon">✎</span><span><h3>${L('Edit Cards','Kártyák szerkesztése')}</h3><p>${L('Rename, change type, add pictures or details','Átnevezés, típusváltás, képek és részletek')}</p></span><span class="chev">›</span></button>
+    <div class="row"><button class="btn secondary" onclick="exportOneSet('${set.id}')">${L('Export Set','Készlet exportálása')}</button><button class="btn danger" onclick="deleteSetPrompt('${set.id}')">${L('Delete Set','Készlet törlése')}</button></div></div>`, set.name);
 }
 
-function editSet() { const set = currentSet(); draftItems = set.items.map(item => ({ ...item })); editorMode = 'edit'; renderEditor(set.name); }
+function editSet() { const set = currentSet(); draftItems = set.items.map(item => ({ ...item })); draftProfile = profileOf(set); editorMode = 'edit'; renderEditor(set.name); }
 
 async function deleteSetPrompt(id) {
   const set = sets.find(x => x.id === id); if (!set || !confirm(`Delete “${set.name}”? This cannot be undone unless you exported a backup.`)) return;
@@ -318,47 +367,61 @@ async function deleteSetPrompt(id) {
 
 function chooseSet() {
   if (!sets.length) return addWords();
-  show(`<button class="back" onclick="home()">‹ Home</button><p class="eyebrow">Study</p><h2>Choose a Set</h2>${sets.map(set => `<button class="menu-card" onclick="currentSetId='${set.id}';modeMenu()"><span class="menu-icon">${set.items.length}</span><span><h3>${esc(set.name)}</h3><p>${set.items.length} ${set.items.length === 1 ? 'word' : 'words'} · ${set.items.filter(item => wordStatus(item) === 'known').length} known</p></span><span class="chev">›</span></button>`).join('')}`, 'Choose a Set');
+  show(`<button class="back" onclick="home()">‹ ${L('Home','Főoldal')}</button><p class="eyebrow">${L('Study','Tanulás')}</p><h2>${L('Choose a Set','Válassz készletet')}</h2>${sets.map(set => `<button class="menu-card" onclick="currentSetId='${set.id}';modeMenu()"><span class="menu-icon">${set.items.length}</span><span><h3>${esc(set.name)}</h3><p>${countText(set, set.items.length)}${profileOf(set).subject ? ' · ' + esc(profileOf(set).subject) : ''} · ${set.items.filter(item => wordStatus(item) === 'known').length} ${L('known','tudom')}</p></span><span class="chev">›</span></button>`).join('')}`, L('Choose a Set','Válassz készletet'));
 }
 
-function modeMenu(direction = 'hu-en') {
-  const set = currentSet(); if (!set) return mySets();
-  show(`<button class="back" onclick="openSet('${set.id}')">‹ ${esc(set.name)}</button><p class="eyebrow">Practice</p><h2>Choose a Practice Mode</h2>
-    <div class="card"><h3>Direction</h3><div class="segmented" style="grid-template-columns:1fr 1fr"><button class="${direction === 'hu-en' ? 'active' : ''}" onclick="modeMenu('hu-en')">Hungarian → English</button><button class="${direction === 'en-hu' ? 'active' : ''}" onclick="modeMenu('en-hu')">English → Hungarian</button></div></div>
-    ${[['flash','▤','Flashcards','Reveal the answer at your pace'],['choice','✓','Multiple Choice','Choose the matching answer'],['type','⌨','Type the Answer','Retrieve it from memory'],['sentence','✎','Use It in a Sentence','Write, copy, or share—no automatic checking']].map(([mode,icon,title,copy]) => `<button class="menu-card" onclick="startPractice('${mode}','${direction}')"><span class="menu-icon">${icon}</span><span><h3>${title}</h3><p>${copy}</p></span><span class="chev">›</span></button>`).join('')}`, 'Practice');
+function modeMenu(direction) {
+  const set = currentSet(); if (!set) return mySets(); const p = profileOf(set); direction = direction || defaultDirection(set);
+  const a = labelText(p.aLabel), b = labelText(p.bLabel), hasPic = set.items.some(x => x.picture);
+  const dirs = [['hu-en', `${b} → ${a}`], ['en-hu', `${a} → ${b}`]]; if (hasPic) dirs.push(['pic', `${L('Picture','Kép')} → ${a}`]);
+  const modes = [['flash','▤',L('Flashcards','Kártyák'),L('Reveal the answer at your pace','Fedd fel a választ a saját tempódban')],['choice','✓',L('Multiple Choice','Feleletválasztós'),L('Choose the matching answer','Válaszd ki a megfelelőt')],['type','⌨',L('Written Answer','Írásbeli válasz'),L('Retrieve it from memory','Idézd fel emlékezetből')]];
+  if (isEnglishVocab(set)) modes.push(['sentence','✎',L('Use It in a Sentence','Használd mondatban'),L('Write, copy, or share. No automatic checking','Írj, másolj vagy oszd meg. Nincs automatikus ellenőrzés')]);
+  show(`<button class="back" onclick="openSet('${set.id}')">‹ ${esc(set.name)}</button><p class="eyebrow">${L('Practise','Gyakorlás')}</p><h2>${L('Choose a Practice Mode','Válassz gyakorlási módot')}</h2>
+    <div class="card"><h3>${L('Direction','Irány')}</h3><div class="segmented" style="grid-template-columns:repeat(${dirs.length},1fr)">${dirs.map(([d, t]) => `<button class="${direction === d ? 'active' : ''}" onclick="modeMenu('${d}')">${esc(t)}</button>`).join('')}</div></div>
+    ${modes.map(([mode,icon,title,copy]) => `<button class="menu-card" onclick="startPractice('${mode}','${direction}')"><span class="menu-icon">${icon}</span><span><h3>${title}</h3><p>${copy}</p></span><span class="chev">›</span></button>`).join('')}`, L('Practise','Gyakorlás'));
 }
 
 function shuffled(values) { return [...values].sort(() => Math.random() - .5); }
 function startPractice(mode, direction, onlyNeedsPractice = false) {
-  const set = currentSet(), available = set.items.map((item, i) => ({ item, i })).filter(entry => !onlyNeedsPractice || wordStatus(entry.item) === 'needs-practice').map(entry => entry.i);
+  const set = currentSet(); direction = direction || defaultDirection(set);
+  const available = set.items.map((item, i) => ({ item, i })).filter(entry => !onlyNeedsPractice || wordStatus(entry.item) === 'needs-practice').map(entry => entry.i);
   if (!available.length) return onlyNeedsPractice ? wordsToPractice() : modeMenu(direction);
   practice = { mode, direction, onlyNeedsPractice, index: 0, order: shuffled(available), revealed: false, locked: false }; renderPractice();
 }
+
 function practiceItem() { return currentSet().items[practice.order[practice.index]]; }
-function promptAnswer(item) { return practice.direction === 'hu-en' ? [item.hu || item.definition || '(No Hungarian meaning)', item.en] : [item.en, item.hu || item.definition || '(No Hungarian meaning)']; }
+function promptAnswer(item) {
+  const none = L('(no other side)', '(nincs másik oldal)'), front = item.en, back = item.hu || item.definition || none;
+  if (practice.direction === 'pic') return [item.picture ? L('What is this?','Mi ez?') : back, front];
+  return practice.direction === 'hu-en' ? [back, front] : [front, back];
+}
+const answerLabel = () => { const p = profileOf(currentSet()); return labelText(practice.direction === 'hu-en' || practice.direction === 'pic' ? p.aLabel : p.bLabel); };
+
 function practiceShell(body) {
   const set = currentSet(), complete = practice.index, total = practice.order.length;
-  show(`<button class="back" onclick="${practice.onlyNeedsPractice ? 'wordsToPractice()' : `modeMenu('${practice.direction}')`}">‹ ${practice.onlyNeedsPractice ? 'Words to Practice' : 'Practice Modes'}</button><div class="progress-label"><span>${esc(set.name)}</span><span>${Math.min(complete + 1,total)} / ${total}</span></div><div class="progress"><i style="width:${Math.round(complete / total * 100)}%"></i></div>${body}`, 'Practice');
+  show(`<button class="back" onclick="${practice.onlyNeedsPractice ? 'wordsToPractice()' : `modeMenu('${practice.direction}')`}">‹ ${practice.onlyNeedsPractice ? L('To Practise Again','Újra gyakorolandó') : L('Practice Modes','Gyakorlási módok')}</button><div class="progress-label"><span>${esc(set.name)}</span><span>${Math.min(complete + 1,total)} / ${total}</span></div><div class="progress"><i style="width:${Math.round(complete / total * 100)}%"></i></div>${body}`, L('Practise','Gyakorlás'));
 }
+
 function renderPractice() {
   if (practice.index >= practice.order.length) return practiceDone();
-  const item = practiceItem(), [prompt, answer] = promptAnswer(item), picture = item.picture ? `<img class="practice-image" src="${item.picture}" alt="Picture for ${esc(item.en)}">` : '';
-  if (practice.mode === 'flash') return practiceShell(`<div class="card practice-card">${picture}<span class="status-chip ${wordStatus(item)}">${textFor(statusLabel(wordStatus(item)))}</span><p>${practice.direction === 'hu-en' ? 'Think of the English.' : 'Think of the Hungarian.'}</p><div class="prompt">${esc(prompt)}</div>${practice.revealed ? `<div class="answer">${esc(answer)}</div>${item.exampleEn ? `<div class="example"><b>Example:</b> ${esc(item.exampleEn)}</div>` : ''}<div class="row"><button class="btn secondary" onclick="advancePractice('needs-practice')">Again Later</button><button class="btn" onclick="advancePractice('known')">Got It</button></div>` : `<button class="btn" onclick="practice.revealed=true;renderPractice()">Show Answer</button>`}</div>`);
+  const item = practiceItem(), [prompt, answer] = promptAnswer(item), picture = item.picture ? `<img class="practice-image ${practice.direction === 'pic' ? 'big' : ''}" src="${item.picture}" alt="${practice.direction === 'pic' ? '' : esc(item.en)}">` : '';
+  const hint = L(`Think of the ${answerLabel()}.`, `Gondolj a(z) ${answerLabel()} oldalra.`);
+  if (practice.mode === 'flash') return practiceShell(`<div class="card practice-card">${picture}<span class="status-chip ${wordStatus(item)}">${textFor(statusLabel(wordStatus(item)))}</span><p>${hint}</p><div class="prompt">${esc(prompt)}</div>${practice.revealed ? `<div class="answer">${esc(answer)}</div>${item.definition && item.definition !== answer ? `<div class="example">${esc(item.definition)}</div>` : ''}${item.exampleEn ? `<div class="example"><b>${L('Example','Példa')}:</b> ${esc(item.exampleEn)}</div>` : ''}<div class="row"><button class="btn secondary" onclick="advancePractice('needs-practice')">${L('Again Later','Később újra')}</button><button class="btn" onclick="advancePractice('known')">${L('Got It','Tudom')}</button></div>` : `<button class="btn" onclick="practice.revealed=true;renderPractice()">${L('Show Answer','Válasz megjelenítése')}</button>`}</div>`);
   if (practice.mode === 'choice') return renderChoice(item, prompt, answer, picture);
-  if (practice.mode === 'type') return practiceShell(`<div class="card practice-card">${picture}<p>Type the ${practice.direction === 'hu-en' ? 'English' : 'Hungarian'} for:</p><div class="prompt">${esc(prompt)}</div><label for="typed-answer">Your answer</label><input id="typed-answer" autocomplete="off" autocapitalize="none" onkeydown="if(event.key==='Enter')checkTyped()"><div id="answer-status" class="status"></div><div class="row"><button class="btn secondary" onclick="showHint()">Show Hint</button><button class="btn" onclick="checkTyped()">Check Answer</button></div></div>`);
+  if (practice.mode === 'type') return practiceShell(`<div class="card practice-card">${picture}<p>${L(`Type the ${answerLabel()} for:`, `Írd be a(z) ${answerLabel()} oldalt ehhez:`)}</p><div class="prompt">${esc(prompt)}</div><label for="typed-answer">${L('Your answer','A válaszod')}</label><input id="typed-answer" autocomplete="off" autocapitalize="none" onkeydown="if(event.key==='Enter')checkTyped()"><div id="answer-status" class="status"></div><div class="row"><button class="btn secondary" onclick="showHint()">${L('Show Hint','Tipp')}</button><button class="btn" onclick="checkTyped()">${L('Check Answer','Válasz ellenőrzése')}</button></div></div>`);
   renderSentence(item, picture);
 }
 
 function renderChoice(item, prompt, answer, picture) {
   const alternatives = currentSet().items.filter(x => x.id !== item.id).map(x => promptAnswer(x)[1]).filter(Boolean);
   const choices = shuffled([...new Set([answer, ...shuffled(alternatives).slice(0, 3)])]);
-  practiceShell(`<div class="card practice-card">${picture}<p>Choose the ${practice.direction === 'hu-en' ? 'English' : 'Hungarian'} answer:</p><div class="prompt">${esc(prompt)}</div><div id="choice-list">${choices.map(choice => `<button class="choice" onclick="pickChoice(this,'${encodeURIComponent(choice)}','${encodeURIComponent(answer)}')">${esc(choice)}</button>`).join('')}</div><div id="answer-status" class="status"></div></div>`);
+  practiceShell(`<div class="card practice-card">${picture}<p>${L(`Choose the ${answerLabel()}:`, `Válaszd ki: ${answerLabel()}:`)}</p><div class="prompt">${esc(prompt)}</div><div id="choice-list">${choices.map(choice => `<button class="choice" onclick="pickChoice(this,'${encodeURIComponent(choice)}','${encodeURIComponent(answer)}')">${esc(choice)}</button>`).join('')}</div><div id="answer-status" class="status"></div></div>`);
 }
 
 async function pickChoice(button, chosen, expected) {
   if (practice.locked) return; practice.locked = true;
   const ok = decodeURIComponent(chosen) === decodeURIComponent(expected); $$('.choice').forEach(x => x.disabled = true); button.classList.add(ok ? 'correct' : 'wrong');
-  $('#answer-status').innerHTML = ok ? 'Correct ✓' : `Expected answer: <b>${esc(decodeURIComponent(expected))}</b>`;
+  $('#answer-status').innerHTML = ok ? L('Correct ✓','Helyes ✓') : `${L('Expected answer','Várt válasz')}: <b>${esc(decodeURIComponent(expected))}</b>`;
   await markCurrentWordStatus(ok ? 'learning' : 'needs-practice');
   setTimeout(nextPractice, 850);
 }
@@ -366,10 +429,12 @@ async function pickChoice(button, chosen, expected) {
 function acceptedAnswers(item, expected) { return [expected, ...(item.alternateAnswers || [])].map(normalize); }
 async function checkTyped() {
   if (practice.locked) return; const item = practiceItem(), expected = promptAnswer(item)[1], answer = $('#typed-answer').value, status = $('#answer-status');
-  if (acceptedAnswers(item, expected).includes(normalize(answer))) { practice.locked = true; status.className = 'status ok'; status.textContent = 'Correct ✓'; await markCurrentWordStatus('learning'); setTimeout(nextPractice, 650); }
-  else { await markCurrentWordStatus('needs-practice'); status.className = 'status err'; status.innerHTML = `Not quite. Expected answer: <b>${esc(expected)}</b><br><button class="btn secondary small" onclick="nextPractice()">Continue</button>`; }
+  if (acceptedAnswers(item, expected).includes(normalize(answer))) { practice.locked = true; status.className = 'status ok'; status.textContent = L('Correct ✓','Helyes ✓'); await markCurrentWordStatus('learning'); setTimeout(nextPractice, 650); }
+  else { await markCurrentWordStatus('needs-practice'); status.className = 'status err'; status.innerHTML = `${L('Not quite. Expected answer','Nem egészen. Várt válasz')}: <b>${esc(expected)}</b><br><button class="btn secondary small" onclick="nextPractice()">${L('Continue','Tovább')}</button> <button class="btn secondary small" onclick="selfCorrect()">${L('My answer was also right','A válaszom is jó volt')}</button>`; }
 }
-function showHint() { const expected = promptAnswer(practiceItem())[1]; markCurrentWordStatus('needs-practice'); $('#answer-status').textContent = `Hint: ${expected.slice(0,1)}${'•'.repeat(Math.max(0, expected.length - 1))}`; }
+async function selfCorrect() { await markCurrentWordStatus('learning'); nextPractice(); }
+
+function showHint() { const expected = promptAnswer(practiceItem())[1]; markCurrentWordStatus('needs-practice'); $('#answer-status').textContent = `${L('Hint','Tipp')}: ${expected.slice(0,1)}${'•'.repeat(Math.max(0, Math.min(expected.length - 1, 40)))}`; }
 
 function renderSentence(item, picture) {
   practiceShell(`<div class="card">${picture}<p class="eyebrow">Use It in a Sentence</p><h2>${esc(item.en)}</h2>${item.hu ? `<p class="answer">${esc(item.hu)}</p>` : ''}<p>Write your own sentence using <b>${esc(item.en)}</b>.</p><label for="sentence">Your sentence</label><textarea id="sentence" placeholder="Type your sentence here…"></textarea><div id="example-box"></div>
@@ -383,7 +448,7 @@ function copySentence() { const text = sentencePayload(); if (!text) return toas
 async function shareSentence() { const text = sentencePayload(); if (!text) return toast('Write a sentence first.'); if (navigator.share) { try { await navigator.share({ title: 'Angolon Words — Sentence Feedback', text }); } catch (error) { if (error.name !== 'AbortError') copyText(text); } } else copyText(text); }
 function nextPractice() { practice.index += 1; practice.revealed = false; practice.locked = false; renderPractice(); }
 async function advancePractice(status) { await markCurrentWordStatus(status); nextPractice(); }
-function practiceDone() { const completed = practice.order.length; practiceShell(`<div class="card practice-card"><p class="eyebrow">Practice complete</p><h2>Nice work!</h2><p>You completed ${completed} ${completed === 1 ? 'word' : 'words'}.</p>${statusSummary(currentSet().items)}<div class="stack">${practice.onlyNeedsPractice ? `<button class="btn" onclick="wordsToPractice()">Back to Words to Practice</button>` : `<button class="btn" onclick="startPractice('${practice.mode}','${practice.direction}')">Practice Again</button><button class="btn secondary" onclick="modeMenu('${practice.direction}')">Choose Another Mode</button>`}<button class="btn ghost" onclick="mySets()">My Sets</button></div></div>`); }
+function practiceDone() { const completed = practice.order.length, set = currentSet(); practiceShell(`<div class="card practice-card"><p class="eyebrow">${L('Practice complete','A gyakorlás kész')}</p><h2>${L('Nice work!','Szép munka!')}</h2><p>${L('You completed','Elvégeztél')} ${countText(set, completed)}.</p>${statusSummary(set.items)}<div class="stack">${practice.onlyNeedsPractice ? `<button class="btn" onclick="wordsToPractice()">${L('Back to To Practise Again','Vissza az újra gyakorolandókhoz')}</button>` : `<button class="btn" onclick="startPractice('${practice.mode}','${practice.direction}')">${L('Practise Again','Újra gyakorlom')}</button><button class="btn secondary" onclick="modeMenu('${practice.direction}')">${L('Choose Another Mode','Másik mód')}</button>`}<button class="btn ghost" onclick="mySets()">${L('My Sets','Készleteim')}</button></div></div>`); }
 
 function downloadJson(data, filename) { const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 500); }
 function exportBackup() { downloadJson({ format: 'angolon-words-backup', version: 1, exportedAt: nowIso(), sets }, 'angolon-words-backup.json'); }
@@ -395,7 +460,7 @@ async function importBackup(file) {
     const parsed = JSON.parse(await file.text()); let incoming = parsed.format === 'angolon-words-set' ? [parsed.set] : parsed.sets;
     if (!Array.isArray(incoming) || !incoming.length || !incoming.every(validSet)) throw new Error('invalid');
     for (const raw of incoming) {
-      const set = { id: uid(), name: raw.name.trim() || defaultSetName(), createdAt: raw.createdAt || nowIso(), updatedAt: nowIso(), items: (raw.items || raw.words).map(blankItem) };
+      const set = { id: uid(), name: raw.name.trim() || defaultSetName(), createdAt: raw.createdAt || nowIso(), updatedAt: nowIso(), items: (raw.items || raw.words).map(blankItem), ...(raw.profile && typeof raw.profile === 'object' ? { profile: { kind: kindKey(raw.profile.kind), aLabel: String(raw.profile.aLabel || ''), bLabel: String(raw.profile.bLabel || ''), subject: String(raw.profile.subject || '') } } : {}) };
       await dbPut(set);
     }
     await loadSets(); mySets(); toast(`${incoming.length} ${incoming.length === 1 ? 'set' : 'sets'} imported. Existing data was kept.`);

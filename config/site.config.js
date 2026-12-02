@@ -52,6 +52,8 @@ window.ANGOLON_CONFIG = {
   // Free public resources stay open. Personalised Plus practice links (plus/practice.html?...) are convenience links,
   // NOT secure member access: anyone holding the URL can open them, so they must never contain private student data.
   // When real membership is chosen later, point loginUrl at that provider and set enabled:true (see docs/PLUS_MEMBERSHIP_PREP.md).
+  // Submission of assessment answers: NOT implemented. Export-only workflow (docs/assessment/SECURE_SUBMISSION_ARCHITECTURE.md).
+  submission: { enabled: false, endpoint: null },
   membership: { enabled: false, loginUrl: null, memberAreaUrl: null, personalPracticePath: "plus/practice.html" },
 
   // Press and media (About me → In the media). Links only; nothing is embedded from third-party sites.

@@ -1,23 +1,32 @@
 /* V6.2 Mistake Library upgrade: merges the V6.2 practice content (v62-data.js, built by tools/build_v62.py) into the existing library,
    adds category cards, five-minute mixed practice and review of difficult items. One shared dataset; open answers are never auto-graded. */
 (function(){
-  if (!window.AP || !window.AP_V60 || !window.AP_V62) return;
+  if (!window.AP || !window.AP_V60 || !window.AP_V80) return;
   const {h} = AP; const HU = () => AP.lang()==='hu'; const tr = (en, hu) => HU() ? hu : en;
-  const V = window.AP_V62, D = window.AP_V60, app = () => document.getElementById('app');
+  const V = window.AP_V80, D = window.AP_V60, app = () => document.getElementById('app');
   const have = new Set(D.groups.map(g=>g.slug)); V.groups.forEach(g => { if (!have.has(g.slug)) D.groups.push(g); });
+  /* Items used as active diagnostic questions stay out of ordinary practice until the learner has imported a results report on this device
+     (localStorage angolon.assessed = 1, set by /results/) or a teacher releases them with ?release=1. */
+  const RELEASED = (() => { try { if (/[?&]release=1/.test(location.search)) { localStorage.setItem('angolon.assessed', '1'); } return localStorage.getItem('angolon.assessed') === '1'; } catch(e) { return false; } })();
+  if (!RELEASED && V.held && V.held.length) { const H = new Set(V.held); D.groups.forEach(g => { if (!g.lab) g.items = g.items.filter(i => !H.has(i.id)); }); D.groups = D.groups.filter(g => g.lab || g.items.length); }
   D.groups.forEach(g => { if (!g.cat) g.cat = V.gcat[g.slug] || 'natural'; g.items.forEach(i => { if (!i.note && V.enrich[i.id]) i.note = V.enrich[i.id]; }); });
   const LAB = () => (window.AP_V53 && window.AP_V53.lab) || [];
   const info = g => { if (g.lab) { const t = LAB().find(x=>x.id===g.slug); return {title:t?t.title:g.slug, level:t?t.level:''}; } return {title: HU()&&g.title_hu?g.title_hu:g.title, level:g.level}; };
   const cat = k => V.cats[k] || V.cats.natural, catName = k => HU() ? cat(k).hu : cat(k).en;
-  const all = () => { const a = []; D.groups.forEach(g => g.items.forEach(i => a.push(Object.assign({cat:g.cat, slug:g.slug}, i)))); return a; };
+  const all = () => { const a = []; D.groups.filter(g => !g.virtual).forEach(g => g.items.forEach(i => a.push(Object.assign({cat:g.cat, slug:g.slug}, i)))); return a; };
   const LV = ['A1','A2','B1','B2','C1'];
   const fits = (lvl, want) => { if (!want) return true; if (!lvl) return false; const m = lvl.split('–'), r = x => LV.indexOf(x.replace('+','')); return r(m[0]) <= LV.indexOf(want) && LV.indexOf(want) <= r(m[m.length-1]); };
-  const st = () => Object.assign({done:[], hard:[]}, AP.state.get('v62practice', {}));
-  const put = s => AP.state.set('v62practice', s);
+  const st = () => Object.assign({done:[], hard:[]}, AP.state.get('v80practice', {}));
+  const put = s => AP.state.set('v80practice', s);
   const back = (href, label) => h('p',{}, h('a',{href}, '← '+label));
   const origFix = AP.routes.fixit;
 
+  /* Targeted practice: #/fixit/t-<teaching target id> lists every exercise for one teaching target (used by assessment recommendations). */
+  const targetGroup = slug => { const T = V.targets && V.targets[slug.slice(2)]; if (!T) return null; let g = D.groups.find(x => x.slug === slug); if (g) return g;
+    const byId = {}; D.groups.forEach(x => x.items.forEach(i => { byId[i.id] = i; })); const items = T.ids.map(i => byId[i]).filter(Boolean); if (!items.length) return null;
+    g = {slug, lab:false, virtual:true, cat:'virtual', tags:['A'], items, title:(T.point || T.key || 'Targeted practice'), title_hu:(T.point || T.key || 'Célzott gyakorlás'), level:''}; D.groups.push(g); return g; };
   AP.routes.fixit = function(slug){
+    if (slug && /^t-T-/.test(slug)) { if (targetGroup(slug)) { origFix(slug); return; } AP.routes.fixit(); return; }
     if (slug) { origFix(slug); return; }
     const root = app(); root.innerHTML = ''; const s = st(), items = all();
     root.append(back('#/hub', tr('Learning Library','Tanulási könyvtár')));
@@ -26,7 +35,7 @@
       h('div',{class:'ml-actions'}, h('a',{class:'btn ml-go',href:'#/practice'}, '⏱ '+tr('Five-minute practice','Ötperces gyakorlás')),
         h('a',{class:'btn alt',href:'#/practice/review'}, '🔁 '+tr('Review difficult','Nehéz hibák átnézése')+(s.hard.length?' ('+s.hard.length+')':''))),
       h('p',{class:'ml-stat'}, s.done.length+' / '+items.length+' '+tr('understood','megértve')+' · '+s.hard.length+' '+tr('to revisit','átnézendő'))));
-    const sel = h('select',{'aria-label':tr('Level','Szint')}, h('option',{value:''},tr('All levels','Minden szint')), ['A1','A2','B1','B2'].map(l=>h('option',{value:l},l)));
+    const sel = h('select',{'aria-label':tr('Level','Szint')}, h('option',{value:''},tr('All levels','Minden szint')), ['A1','A2','B1','B2','C1','C2'].map(l=>h('option',{value:l},l)));
     const q = h('input',{type:'search',class:'v53-input','aria-label':tr('Search','Keresés'),placeholder:tr('Search a topic or sentence…','Keress témát vagy mondatot…')});
     const list = h('div',{}); const done = AP.state.get('v60fix', {});
     const p = (() => { try { return JSON.parse(localStorage.getItem('angolon.profile')||'null')||{}; } catch(e){ return {}; } })(), mine = new Set(p.ints||[]);
@@ -48,10 +57,14 @@
                   g.tags.some(t=>mine.has(t))?h('span',{class:'v53-real'}, tr('fits your interests','illik az érdeklődésedhez')):null),
                 h('a',{class:'btn small ml-go',href:'#/fixit/'+g.slug}, tr('Practise','Gyakorlás')+' →')); })))); 
         det.open = openAll !== null ? openAll : (!!term || !!sel.value || (first && !phone)); first = false; list.append(det); });
-      if (!shown) list.append(h('p',{class:'note'}, tr('No topic matches. Clear the search or choose another level.','Nincs találat. Töröld a keresést, vagy válassz másik szintet.'))); };
+      if (!shown) list.append(h('p',{class:'note'}, tr('No topic matches. Clear the search or choose another level.','Nincs találat. Töröld a keresést, vagy válassz másik szintet.'), (sel.value === 'C1' || sel.value === 'C2') ? [' ', h('a',{href:'#/advanced'}, tr('See the advanced pathway: level variants of existing lessons.','Lásd a haladó útvonalat: a meglévő leckék szintváltozatait.'))] : null)); };
     const tog = h('button',{type:'button',class:'btn small alt ml-tog'}, tr('Expand all','Mind kinyit'));
     tog.onclick = () => { const o = !list.querySelector('details:not([open])') ? false : true; list.querySelectorAll('details').forEach(d => d.open = o); tog.textContent = o ? tr('Collapse all','Mind összecsuk') : tr('Expand all','Mind kinyit'); };
-    sel.onchange = render; q.oninput = render; root.append(h('div',{class:'pl-filters ml-filters'}, sel, q, tog), list); render();
+    const fams = Object.keys(V.families || {}).filter(k => (V.families[k]||[]).length > 1);
+    const famBox = fams.length ? h('details',{class:'ml-fam'}, h('summary',{}, '🔗 '+tr('Related variants','Rokon feladatváltozatok')+' ('+fams.length+')'),
+      h('p',{class:'ml-meta'}, tr('The same teaching point practised in different sentences.','Ugyanaz a tanítási pont különböző mondatokban gyakorolva.')),
+      h('div',{class:'ml-famlist'}, fams.map((k,i) => h('a',{class:'ml-famchip',href:'#/practice/fam-'+Object.keys(V.families).indexOf(k)}, k+' · '+V.families[k].length)))) : null;
+    sel.onchange = render; q.oninput = render; root.append(h('div',{class:'pl-filters ml-filters'}, sel, q, tog), famBox, list); render();
     root.append(h('p',{class:'meta'}, tr('Your progress stays in this browser only. ','A haladásod csak ebben a böngészőben marad. '), h('a',{href:'../resources/angolon-mistake-practice.html',download:'angolon-mistake-practice.html'}, tr('Download the standalone practice file','Önálló gyakorlófájl letöltése'))));
   };
 
@@ -63,6 +76,7 @@
     const root = app(); root.innerHTML = ''; const s = st(); let pool = all(); const d = new Set(s.done), hd = new Set(s.hard);
     let label = tr('Five-minute practice','Ötperces gyakorlás');
     if (arg === 'review') { label = tr('Review difficult','Nehéz hibák átnézése'); pool = pool.filter(x=>hd.has(x.id)).slice(0,5); }
+    else if (arg && arg.indexOf('fam-') === 0) { const names = Object.keys(V.families||{}), nm = names[+arg.slice(4)], ids = new Set((V.families||{})[nm] || []); label = nm || label; pool = pool.filter(x=>ids.has(x.id)); }
     else { if (arg && V.cats[arg]) { label = catName(arg); pool = pool.filter(x=>x.cat===arg); }
       pool = [...pool.filter(x=>hd.has(x.id)), ...mix(shuffle(pool.filter(x=>!hd.has(x.id) && !d.has(x.id)))), ...mix(shuffle(pool.filter(x=>!hd.has(x.id) && d.has(x.id))))].slice(0,5); }
     let i = 0; const card = h('article',{class:'ml-q'});

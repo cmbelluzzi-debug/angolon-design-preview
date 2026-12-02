@@ -1,0 +1,4 @@
+{
+ "build": "20261202-1",
+ "note": "Bumped by tools/stamp_build.py. Pages that carry <meta name=\"angolon-build\"> compare themselves with this file and reload once if their cached copy is older."
+}

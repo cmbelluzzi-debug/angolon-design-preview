@@ -13,14 +13,16 @@
 <section class="page-banner"><div class="wrap"><div data-back-slot><span class="eyebrow" data-i18n="test.k"></span><h1 data-i18n="test.title"></h1><p class="lead" data-i18n="test.lead"></p></div>
   <div><img src="../shared/img/level-test-photo.jpg" alt="A teacher and a student learning together at a laptop, with the AngolOn whiteboard on the shelf behind them" class="lt-photo" width="1600" height="1068" fetchpriority="high"></div></div></section>
 <section class="section" style="padding-top:22px"><div class="wrap">
-  <h2 data-i18n="test.which"></h2>
+  <div class="card as-main" style="gap:10px;border-top:4px solid var(--gold)"><span class="tag ok" style="align-self:flex-start;font-size:.8rem" data-i18n="test.as.for"></span><h2 style="margin:0;font-size:1.7rem" data-i18n="test.as.t"></h2><p data-i18n="test.as.d"></p>
+    <div><a class="btn btn-red btn-big" data-href="test/assessment/"><span data-i18n="test.as.go"></span> →</a></div></div>
+  <h2 style="margin-top:26px" data-i18n="test.opt.t"></h2><p data-i18n="test.opt.d"></p>
   <div class="g2">
-    <div class="card " style="gap:10px"><span class="ico" aria-hidden="true">🎯</span><h2 style="margin:0;font-size:1.5rem" data-i18n="test.v2"></h2>
-  <span class="tag ok" style="font-size:.8rem" data-i18n="test.v2.for"></span><p data-i18n="test.v2.d"></p>
-  <div style="margin-top:auto"><a class="btn btn-red" data-href="test/v2/index.html"><span data-i18n="test.start"></span> →</a></div></div>
-    <div class="card " style="gap:10px"><span class="ico" aria-hidden="true">📝</span><h2 style="margin:0;font-size:1.5rem" data-i18n="test.v1"></h2>
-  <span class="tag ok" style="font-size:.8rem" data-i18n="test.v1.for"></span><p data-i18n="test.v1.d"></p>
-  <div style="margin-top:auto"><a class="btn btn-red" data-href="level-test/angolon-level-test/index.html"><span data-i18n="test.start"></span> →</a></div></div>
+    <div class="card " style="gap:10px"><span class="ico" aria-hidden="true">🎯</span><h3 style="margin:0" data-i18n="test.novara"></h3>
+  <span class="tag" style="font-size:.8rem" data-i18n="test.opt.tag"></span><p data-i18n="test.v2.d"></p>
+  <div style="margin-top:auto"><a class="btn btn-light" data-href="test/v2/index.html"><span data-i18n="test.start"></span> →</a></div></div>
+    <div class="card " style="gap:10px"><span class="ico" aria-hidden="true">📝</span><h3 style="margin:0" data-i18n="test.bobul"></h3>
+  <span class="tag" style="font-size:.8rem" data-i18n="test.opt.tag"></span><p data-i18n="test.v1.d"></p>
+  <div style="margin-top:auto"><a class="btn btn-light" data-href="level-test/angolon-level-test/index.html"><span data-i18n="test.start"></span> →</a></div></div>
   </div>
   <div class="card" style="margin-top:18px"><h3 data-i18n="test.howto"></h3><ol class="cycle"><li data-i18n="test.h1"></li><li data-i18n="test.h2"></li><li data-i18n="test.h3"></li><li data-i18n="test.h4"></li></ol></div>
   <div class="note" style="margin-top:16px" data-i18n="test.honesty"></div>
@@ -35,6 +37,7 @@
   <div class="section-head"><div><span class="eyebrow" data-i18n="test.exam.k"></span><h2 data-i18n="test.exam.t"></h2></div><p data-i18n="test.exam.d"></p></div>
   <div class="g2">
     <a class="card" data-href="prototypes/language-test-prep/ecl-b2/index.html"><span class="ico">📘</span><span class="tag preview" data-i18n="tag.preview"></span><h3 data-i18n="test.ecl.t"></h3><p data-i18n="test.ecl.d"></p><span class="go" data-i18n="ui.open"></span></a>
+    <a class="card" data-href="exam/"><span class="ico">📝</span><span class="tag preview" data-i18n="tag.preview"></span><h3 data-i18n="test.ielts.t"></h3><p data-i18n="test.ielts.d"></p><span class="go" data-i18n="ui.open"></span></a>
     <a class="card" data-href="services/"><span class="ico">👨‍🏫</span><span class="tag paid" data-i18n="svc.paid"></span><h3 data-i18n="svc.private"></h3><p data-i18n="test.exam.more"></p><span class="go" data-i18n="ui.open"></span></a>
   </div>
 </div></section>
@@ -48,14 +51,15 @@
 <script>
 (function(){
   const A = Angolon, IDX = window.ANGOLON_INDEX;
-  const PICK = {A1:['AP-A-01','AP-E-01','AP-X-01'],A2:['AP-A-01','AP-C-02','AP-G-01','AP-E-02'],B1:['AP-A-02','AP-C-01','AP-F-01','AP-D-02'],B2:['AP-B-BL3','AP-B-BL6','AP-D-01','AP-F-01'],C1:[],'C1+':[]};
+  const PICK = {A1:['AP-A-01','AP-E-01','AP-X-01'],A2:['AP-A-01','AP-C-02','AP-G-01','AP-E-02'],B1:['AP-A-02','AP-C-01','AP-F-01','AP-D-02'],B2:['AP-B-BL3','AP-B-BL6','AP-D-01','AP-F-01'],C1:['AP-D-02','B-AI-01','B-COMM-01'],'C1+':['AP-D-02','B-AI-01','B-COMM-01']};
   function show(lv, a){
     try { localStorage.setItem('angolon.level', lv); } catch(e){}
     document.querySelectorAll('[data-lv]').forEach(b => b.classList.toggle('mine', b.dataset.lv === lv));
     document.getElementById('rec').hidden = false;
     document.getElementById('rec-h').textContent = lv + ' · ' + A.t('lvl.' + a);
     const ls = PICK[lv].map(id => IDX.lessons.find(x => x.id === id)).filter(Boolean);
-    document.getElementById('rec-l').innerHTML = ls.length ? ls.map(l => '<a href="'+A.href(l.href)+'">'+A.esc(l.title)+'</a>').join('') : '<span class="tag future">'+A.esc(A.t('levels.future'))+'</span> <span>'+A.esc(A.t('levels.c.none'))+'</span>';
+    const adv = lv.indexOf('C1') === 0; if (adv) ls.forEach(l => { l = Object.assign({}, l); });
+    document.getElementById('rec-l').innerHTML = ls.length ? ls.map(l => '<a href="'+A.href(adv ? 'learn/textbook/index.html#/advanced/'+l.id : l.href)+'">'+A.esc(l.title)+(adv ? ' · '+A.esc(A.t('adv.variant')) : '')+'</a>').join('') + (adv ? '<a href="'+A.href('learn/textbook/index.html#/advanced')+'"><b>'+A.esc(A.t('adv.path'))+' ›</b></a>' : '') : '<span class="tag future">'+A.esc(A.t('levels.future'))+'</span> <span>'+A.esc(A.t('levels.c.none'))+'</span>';
     document.getElementById('rec-go').href = A.href('levels/#' + a);
   }
   document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => show(b.dataset.lv, b.dataset.a));

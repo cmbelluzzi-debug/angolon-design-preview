@@ -30,3 +30,5 @@
 .ml-ans{background:#fff;border-left:4px solid #C28F3B;border-radius:10px;padding:12px 14px;margin-top:12px}.ml-ans[hidden]{display:none}
 .ml-model .good{color:#0E5A6A;font-weight:700}.ml-why{margin:.5em 0}
 @media(max-width:640px){.ml-hero{padding:16px}.ml-cards{grid-template-columns:1fr}.ml-prompt{font-size:1.15rem}.ml-body{padding:10px}.ml-filters select,.ml-filters input[type=search]{flex:1 1 100%}.ml-card .btn{align-self:stretch;justify-content:center}}
+.ml-fam{margin:10px 0;background:#FBF4E2;border:1px solid #DFC48A;border-radius:14px;padding:8px 14px}.ml-fam>summary{cursor:pointer;font-weight:700;color:#0B3F4C;min-height:40px;display:flex;align-items:center}
+.ml-famlist{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.ml-famchip{background:#EEF3E9;border:1px solid #8FA58A;color:#2E4A33;border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:700;text-decoration:none}
