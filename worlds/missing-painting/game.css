@@ -40,3 +40,9 @@
 .mp-back{margin:20px 0}
 @media(min-width:700px){.mp-choices{flex-direction:column}.mp-wrap{padding-top:24px}}
 @media print{.mp-top,.mp-overlay,.mp-toast,.mp-gloss{display:none!important}}
+
+/* shared game-learning component (site/shared/js/game-learning.js) */
+.gl-fix{margin:14px 0}.gl-count{font-weight:700;color:#8A5F1F;margin:.2em 0}.gl-lab{display:block;font-weight:600;margin:12px 0 6px}
+.gl-in{width:100%;box-sizing:border-box;min-height:88px;resize:vertical;line-height:1.45;padding:12px;border:2px solid #D9B46C;border-radius:12px;font:inherit;background:#fff}.gl-in:focus{outline:3px solid #086B78;outline-offset:2px;border-color:#086B78}.gl-in:disabled{background:#F6EFDF}
+.gl-go{margin-top:12px;min-height:48px;width:100%;justify-content:center}.gl-fb{margin:.7em 0 0;font-weight:600}.gl-fb.ok{color:#2f6b4a}.gl-fb.bad{color:#9e2a22}
+.gl-note{background:#DDE8D6;border-radius:10px;padding:8px 12px;font-size:.93rem;margin:.8em 0 0}.gl-after{background:#FBF4E2;border-left:4px solid #AD905A;padding:10px 14px;border-radius:8px}

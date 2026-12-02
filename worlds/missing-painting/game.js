@@ -1,7 +1,7 @@
 /* The Missing Painting: engine. No network, no login. Progress is kept in this browser only (localStorage). */
 (function(){
   const ST = window.MP_STORY, SK = 'angolon.game.painting.v1';
-  const A = window.Angolon;
+  const A = window.Angolon, GL = window.AngolonGameLearning, GAME = 'missing-painting';
   const tr = (en, hu) => (A && A.lang && A.lang() === 'en') ? en : hu;
   const $ = id => document.getElementById(id);
   const el = (tag, attrs, ...kids) => { const n = document.createElement(tag); for (const k in (attrs||{})) { const v = attrs[k]; if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v); } kids.flat().forEach(c => { if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(c)); }); return n; };
@@ -49,7 +49,7 @@
     q.opts.forEach(o => {
       const b = el('button',{type:'button',class:'mp-opt',onclick:() => {
         if (b.dataset.done) return;
-        const first = !(sc.id in S.q); if (first) S.q[sc.id] = {k:q.k, first:!!o[1]};
+        const first = !(sc.id in S.q); if (first) { S.q[sc.id] = {k:q.k, first:!!o[1]}; if (q.tg && GL) GL.record(GAME, q.tg, !!o[1]); }
         fb.replaceChildren(...rich(o[2])); fb.className = 'mp-fb ' + (o[1] ? 'ok' : 'bad');
         if (o[1]) { box.querySelectorAll('.mp-opt').forEach(x => { x.disabled = true; x.dataset.done = 1; }); b.classList.add('right'); S.q[sc.id].done = 1; if (q.give) giveClues(q.give); if (q.set) Object.assign(S.f, q.set); save(); render(true); }
         else { b.classList.add('wrong'); b.disabled = true; save(); }
@@ -87,6 +87,8 @@
     const root = el('section',{class:'mp-card'});
     root.append(el('span',{class:'mp-eyebrow'}, sc.place), el('h2',{}, sc.title));
     (sc.text || []).forEach(p => root.append(el('p',{}, rich(p))));
+    if (sc.fix && GL && !S.f['fix_' + sc.id]) { root.append(GL.renderFix({game:GAME, items:sc.fix.items, tr, intro:sc.fix.intro, onDone:res => { S.f['fix_' + sc.id] = 1; S.fixed = (S.fixed || 0) + res.filter(r => r.ok && r.tries <= 1).length; giveClues(sc.fix.give); save(); render(); window.scrollTo({top:0}); }})); return root; }
+    if (sc.after) sc.after.forEach(p => root.append(el('p',{class:'gl-after'}, rich(p))));
     if (sc.say) root.append(...say(sc.say));
     (sc.text2 || []).forEach(p => root.append(el('p',{}, rich(p))));
     if (sc.say2) root.append(...say(sc.say2));
@@ -150,7 +152,7 @@
     }
     return root;
   }
-  const STRONG = ['C_receipt','C_synth','C_glove','C_photos'];
+  const STRONG = ['C_receipt','C_synth','C_glove','C_photos','C_driver'];
   function finishAccusation(ev){
     const who = view.who.slice().sort().join('|'), whoOk = who === 'Eszter Bódi|Tibor Kerekes';
     S.ev = ev.filter(x => STRONG.includes(x)).length; S.accTries = (S.accTries || 0) + 1;
@@ -188,9 +190,15 @@
     root.append(el('ul',{class:'mp-stats'},
       row(tr('Reading checks (first try)','Olvasás (elsőre)'), rr + '/' + rt), row(tr('Vocabulary in context','Szókincs szövegben'), (vr + fv) + '/' + (vt + S.vf.length)), row(tr('Reasoning questions','Következtetés'), lr + '/' + lt),
       row(tr('Contradictions found','Megtalált ellentmondások'), ctot + '/' + TOTAL_K), row(tr('Strongest evidence chosen','Legerősebb bizonyítékok'), S.ev + '/3'), row(tr('Wrong presentations and accusations','Téves bizonyíték vagy vád'), String(S.wrong))));
+    const lang = GL ? GL.summary(GAME) : [];
+    if (lang.length) {
+      const first = lang.reduce((a, t) => a + t.ok, 0), tot = lang.reduce((a, t) => a + t.ok + t.miss, 0);
+      root.append(el('h3',{}, tr('Language you met in the case','A nyomozás nyelvi pontjai')), el('p',{class:'mp-muted'}, tr('Statement lines and word choices linked to Angolon teaching targets: ','A nyilatkozatsorok és szóválasztások, Angolon tanulási célokhoz kötve: ') + first + '/' + tot + tr(' right first time. This is practice feedback, not a grade.',' elsőre helyes. Ez gyakorlási visszajelzés, nem osztályzat.')),
+        el('ul',{class:'mp-list'}, GL.practiceList(GAME, 8).map(t => el('li',{}, (t.miss ? '↻ ' : '✔ ') + t.point + ' ', el('a',{href:t.href}, tr('Practise','Gyakorlás'))))));
+    }
     root.append(el('h3',{}, tr('Words from the case','A nyomozás szavai')), el('p',{}, Object.keys(S.words).length ? Object.keys(S.words).map(k => k + ' (' + ST.GLOSS[k][1] + ')').join(' · ') : tr('You did not tap any words. Next time, tap the underlined ones.','Nem érintettél meg szavakat. Legközelebb próbáld ki az aláhúzottakat.')));
     root.append(el('p',{class:'mp-muted'}, tr('This game is for practice. The score is not a CEFR level and is not connected to any assessment.','Ez a játék gyakorlás. A pontszám nem CEFR-szint, és nem kapcsolódik semmilyen felméréshez.')),
-      el('div',{class:'mp-choices'}, el('button',{type:'button',class:'btn btn-teal',onclick:() => { S = fresh(); save(); onCover = true; render(); window.scrollTo({top:0}); }}, tr('Play again','Új játék')),
+      el('div',{class:'mp-choices'}, el('button',{type:'button',class:'btn btn-teal',onclick:() => { S = fresh(); if (GL) GL.reset(GAME); save(); onCover = true; render(); window.scrollTo({top:0}); }}, tr('Play again','Új játék')),
         el('a',{class:'btn',href:A.href('worlds/')}, tr('Back to Games','Vissza a játékokhoz')), el('a',{class:'btn',href:A.href('learn/textbook/') + '#/fixit'}, tr('Practise fixing mistakes','Hibajavító gyakorlás'))));
     return root;
   }
@@ -204,7 +212,7 @@
       el('p',{}, tr('A painting worth €2.4 million vanishes on opening night. Five people had a reason to be near it. You have one night, a notebook and your English. Interview suspects, read the evidence, find the contradictions and decide who is lying.','Egy 2,4 millió eurós festmény eltűnik a megnyitó estéjén. Öt embernek volt oka a közelében lenni. Egy éjszakád, egy jegyzetfüzeted és az angoltudásod van. Hallgasd ki a gyanúsítottakat, olvasd el a bizonyítékokat, találd meg az ellentmondásokat, és döntsd el, ki hazudik.')),
       el('ul',{class:'mp-facts'}, el('li',{}, '⏱ ' + tr('About 25 to 30 minutes','Kb. 25–30 perc')), el('li',{}, '📖 ' + tr('Reading, vocabulary and logic','Olvasás, szókincs és logika')), el('li',{}, '📱 ' + tr('Works on a phone, no login','Telefonon is működik, belépés nélkül'))),
       el('div',{class:'mp-choices'},
-        el('button',{type:'button',class:'btn btn-teal',onclick:() => { S = fresh(); onCover = false; enter('brief'); }}, saved ? tr('Start a new case','Új eset indítása') : tr('Start the case','Az eset indítása')),
+        el('button',{type:'button',class:'btn btn-teal',onclick:() => { S = fresh(); if (GL) GL.reset(GAME); onCover = false; enter('brief'); }}, saved ? tr('Start a new case','Új eset indítása') : tr('Start the case','Az eset indítása')),
         saved ? el('button',{type:'button',class:'btn',onclick:() => { onCover = false; render(); }}, tr('Continue where you stopped','Folytatás ott, ahol abbahagytad')) : null),
       el('p',{class:'mp-muted'}, tr('Your progress stays in this browser only. Nothing is sent anywhere. The story is fiction: all names and places are invented.','A haladásod csak ebben a böngészőben marad. Semmi nem kerül elküldésre. A történet kitalált: minden név és hely képzelt.')));
     return root;

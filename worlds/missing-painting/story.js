@@ -118,6 +118,7 @@ add({id:'control', place:'Control room', title:'Daniel Reiter, night guard',
  choices:[
   {label:'Ask about the cameras and alarm', to:'control_cam'},
   {label:'Ask who has master cards', to:'control_card'},
+  {label:'Ask what he heard earlier in the evening', to:'control_heard'},
   {label:'Ask to see the door log', to:'control_doorlog', if:s=>s.c.C_cam},
   {label:'Confront him', present:{ok:['C_door'], to:'control_admit', k:'K_daniel', wrong:'Daniel blinks. “That has nothing to do with me,” he says. Think about which evidence directly contradicts his claim that he never left.'}, if:s=>s.c.C_door&&!s.k.K_daniel},
   {label:'Speak to him again', to:'control_again', if:s=>s.k.K_daniel&&!s.f.daniel_done},
@@ -131,6 +132,15 @@ add({id:'control_cam', place:'Control room', title:'The camera log',
    ['The Room 3 cameras were switched off for 19 minutes using a master card.',1,'Correct. 21:12 to 21:31 is 19 minutes, and Master Card #1 was used both times.'],
    ['An alarm rang but nobody answered it.',0,'The log says no alarm events were recorded.'],
    ['The cameras failed because of a power cut.',0,'The log shows a deliberate command, not a fault.']], give:['C_cam']},
+ choices:[{label:'Back to Daniel', to:'control'}]});
+
+add({id:'control_heard', place:'Control room', title:'Voices in the corridor',
+ text:[],
+ say:[['Daniel','Around ten past eight I was doing my first round. In the corridor outside the office I heard Mr Kerekes and Ms Hollós. It was not a calm talk. They were shouting, and a door slammed.']],
+ q:{k:'vocab', tg:'T-0F9AE2B50205EF', act:'vocab_altercation', ask:'Which word best describes what Daniel heard?', opts:[
+   ['An altercation: a loud, angry argument.',1,'Yes. An altercation is an angry dispute. A disagreement can be calm and polite.'],
+   ['A disagreement: a calm difference of opinion.',0,'A disagreement can be calm. Daniel says there was shouting and a slammed door.'],
+   ['A negotiation: a discussion to reach a deal.',0,'Nobody says they were making a deal. They were shouting.']], give:['C_row']},
  choices:[{label:'Back to Daniel', to:'control'}]});
 
 add({id:'control_card', place:'Control room', title:'Two master cards',
@@ -148,7 +158,11 @@ add({id:'control_doorlog', place:'Control room', title:'The door log',
 
 add({id:'control_admit', place:'Control room', title:'He sits down',
  text:['Daniel says nothing for a long time. Then he lowers himself into his chair.'],
- say:[['Daniel','All right. I left. My daughter is in hospital. Every evening at five past nine, she calls and I go outside because the signal is terrible in here. Twenty minutes, that is all. I am a {{reluctant}} liar, Inspector. I was afraid I would lose my job.'],['Daniel','I never touched the cameras. I swear.']],
+ say:[['Daniel','All right. I left. My daughter is in hospital. Every evening at five past nine, she calls and I go outside because the signal is terrible in here. Twenty minutes, that is all. I was so worried that I lost track of time. I am a {{reluctant}} liar, Inspector. I was afraid I would lose my job.'],['Daniel','I never touched the cameras. I swear.']],
+ q:{k:'vocab', tg:'T-3C54A08295C270', act:'vocab_losttrack', ask:'Daniel says he “lost track of time”. What does he mean?', opts:[
+   ['He stopped noticing how much time was passing.',1,'Yes. “Lose track of time” means you stop noticing the time. It also explains why he says twenty minutes when the log says twenty-one.'],
+   ['He lost his watch outside.',0,'Not literally. It is an expression about not noticing time.'],
+   ['He was late for his shift.',0,'The expression is about attention, not lateness.']]},
  choices:[
   {label:'“Thank you for telling me. What did you notice while you were outside?”', to:'control_kind', set:{daniel_kind:1}},
   {label:'“You abandoned your post. Why should I believe a word you say?”', to:'control_hard', set:{daniel_hard:1}}]});
@@ -179,10 +193,20 @@ add({id:'curator', place:'Curator’s office', title:'Margit Hollós, curator',
    ['She is happy to help.',0,'Not necessarily. Adamant means firm and unwilling to change.']], once:true},
  choices:[
   {label:'Ask about card #2', to:'curator_safe'},
+  {label:'Ask about the shouting in the corridor', to:'curator_row', if:s=>s.c.C_row},
   {label:'Ask to see her phone records', to:'curator_phone'},
   {label:'Present evidence about her alibi', present:{ok:['C_phone'], to:'curator_admit', k:'K_margit', wrong:'Margit shakes her head. “I do not see what that proves.” You need something that directly contradicts the phone call.'}, if:s=>s.c.C_phone&&!s.k.K_margit},
   {label:'Ask about the painting again', to:'curator_flat', if:s=>s.k.K_margit&&!s.c.C_flat},
   {label:'Back to the gallery map', to:'hub'}]});
+
+add({id:'curator_row', place:'Curator’s office', title:'The argument',
+ text:[],
+ say:[['Margit','Yes, we argued. Tibor corrects my work in front of the staff. He belittles every decision I make, and tonight, at the worst moment, he did it again.']],
+ q:{k:'vocab', tg:'T-9284D51AAB87FD', act:'vocab_belittle', ask:'What does Margit say Tibor does when he “belittles” her decisions?', opts:[
+   ['He makes them seem small and unimportant.',1,'Yes. To belittle is to make someone or something seem less important. To mock is to laugh at them; both can happen together.'],
+   ['He praises them in public.',0,'The opposite. Belittling is negative.'],
+   ['He copies them.',0,'That is not what the word means.']]},
+ choices:[{label:'Back to Margit', to:'curator'}]});
 
 add({id:'curator_safe', place:'Curator’s office', title:'The safe',
  text:['Margit opens the safe with a key from her necklace. Inside, on a velvet cloth, lies Master Card #2.','“It never leaves this safe,” she says. “And I have the only key.”','You check the number on the card. It is #2. So the card used at 21:12, number one, is definitely not this one.'],
@@ -220,6 +244,7 @@ add({id:'foyer', place:'Foyer and cloakroom', title:'The foyer',
  choices:[
   {label:'Speak to the photographer', to:'foyer_photo'},
   {label:'Check the cloakroom register', to:'foyer_cloak'},
+  {label:'Read the cloakroom attendant’s statement', to:'foyer_zsofi'},
   {label:'Speak to the man in the grey suit', to:'foyer_viktor'},
   {label:'Back to the gallery map', to:'hub'}]});
 
@@ -240,6 +265,16 @@ add({id:'foyer_cloak', place:'Cloakroom', title:'The register',
    ['At 21:48.',1,'Yes. That does not fit a man who says he left the party at 20:45.'],
    ['At 19:40.',0,'That is when he handed it in.'],
    ['At 20:45.',0,'That is the time he claims he left. The register disagrees.']], give:['C_cloak']},
+ choices:[{label:'Back to the foyer', to:'foyer'}]});
+
+add({id:'foyer_zsofi', place:'Cloakroom', title:'Zsófi’s statement',
+ text:['Zsófi, the cloakroom attendant, is a university student who works evenings. She wrote her statement in English because the police form is in English, and she is worried that her wording is not right.',
+ 'A statement can be used in court, and a wrong word can make a witness sound unreliable or change what she seems to say. Before it is filed, you read it with her and fix the lines that do not sound right.'],
+ fix:{game:'missing-painting', give:['C_zsofi'], intro:'Edit each line so that it says what she means, in natural English.', items:[
+   {id:'z1', act:'fix_zsofi_said', target:'T-F061C02AE0AD72', text:'Mr Szalay said me he was going to dinner at Gundel.', model:'Mr Szalay told me he was going to dinner at Gundel.', accept:['Mr Szalay said to me he was going to dinner at Gundel.','Mr Szalay said that he was going to dinner at Gundel.'], must:['\\b(told me|said to me|said that|said he)\\b'], mustNot:['\\bsaid me\\b'], note:'Tell + person: “told me”. With say, use “said to me”.'},
+   {id:'z2', act:'fix_zsofi_discuss', target:'T-34FE968B6970AA', text:'He discussed about a taxi with me, but then he changed his mind.', model:'He discussed a taxi with me, but then he changed his mind.', accept:['He talked about a taxi with me, but then he changed his mind.','He discussed taking a taxi with me, but then he changed his mind.'], must:['\\b(discussed (a |the |taking )|talked about|spoke about)'], mustNot:['discussed about'], note:'“Discuss” takes a direct object, so no “about”. “Talk about” is also correct.'},
+   {id:'z3', act:'fix_zsofi_advice', target:'T-23897603A606BA', text:'He asked me for an advice about the best restaurant, and came back at about a quarter past nine asking where the director was.', model:'He asked me for some advice about the best restaurant, and came back at about a quarter past nine asking where the director was.', accept:['He asked me for advice about the best restaurant, and came back at about a quarter past nine asking where the director was.'], must:['\\b(advice)\\b'], mustNot:['\\ban advice\\b','\\badvices\\b'], note:'“Advice” is uncountable. Say “some advice” or “a piece of advice”.'}]},
+ after:['Zsófi reads the corrected lines and nods. Now the statement says clearly what happened: Mr Szalay said he was leaving, but he came back at about a quarter past nine and asked where the director was.'],
  choices:[{label:'Back to the foyer', to:'foyer'}]});
 
 add({id:'foyer_viktor', place:'Foyer', title:'Viktor Szalay, art dealer',
@@ -268,7 +303,7 @@ add({id:'foyer_viktor_crack1', place:'Foyer', title:'A small lie',
 
 add({id:'foyer_viktor_crack2', place:'Foyer', title:'The truth about the painting',
  text:['Viktor turns pale. For a long time he says nothing. Then he lowers his voice.'],
- say:[['Viktor','You know, then. I will tell you, because soon everyone will know. The painting that hung in Room 3 was not the real {{The Blue Hour}}. I own the real one. I bought it from Tibor Kerekes in September: €1.1 million, cash, no questions, no publicity.'],['Viktor','The gallery was meant to keep showing a copy until Tibor found a clever way to explain the sale. I did not know he planned to have the copy “stolen”. I came tonight to see my property on a wall for the last time.']],
+ say:[['Viktor','You know, then. I will tell you, because soon everyone will know. The painting that hung in Room 3 was not the real {{The Blue Hour}}. I own the real one. I bought it from Tibor Kerekes in September: €1.1 million, cash, no questions, no publicity.'],['Viktor','The gallery was meant to keep showing a copy until Tibor found a clever way to explain the sale. I did not know he planned to have the copy “stolen”. I came tonight to see my property on a wall for the last time.'],['Viktor','And yes, I looked for Tibor at a quarter past nine. He had told me to wait in the foyer, and then he disappeared.']],
  doc:{title:'Private sale receipt, 3 September', lines:['Received from V. Szalay Fine Art: €1,100,000. For: The Blue Hour (1928), Lena Varga.','Signed: T. Kerekes. Crate LV-1928 shipped to the buyer’s storage in Vienna.']},
  q:{k:'reading', ask:'What does the receipt prove?', opts:[
    ['The director sold the original painting secretly three months before the “theft”.',1,'Yes. The painting on the wall was a copy, and the director knew it.'],
@@ -367,6 +402,7 @@ add({id:'bay', place:'Loading bay and service lift', title:'The loading bay',
  choices:[
   {label:'Search the service lift', to:'bay_lift'},
   {label:'Look at the floor and the van', to:'bay_floor'},
+  {label:'Read the van driver’s statement', to:'bay_driver'},
   {label:'Back to the gallery map', to:'hub'}]});
 
 add({id:'bay_lift', place:'Service lift', title:'In the lift',
@@ -376,6 +412,16 @@ add({id:'bay_lift', place:'Service lift', title:'In the lift',
    ['It links someone with small hands and acrylic blue paint to the lift trips at 21:18 and 21:27.',1,'Yes. Combine the glove, the lift log and the blue paint, and it points to a person who works with these materials.'],
    ['It proves the owner of the van stole the painting.',0,'The van is a coincidence you have not tested. The glove points to the lift.'],
    ['It is not important: gloves are common.',0,'Common gloves, perhaps, but not with this blue on the thumb and in this lift at this time.']]},
+ choices:[{label:'Back to the loading bay', to:'bay'}]});
+
+add({id:'bay_driver', place:'Loading bay', title:'The van driver',
+ text:['Pál, the driver, woke up when you knocked. He was hired by a framing company to wait here “for a delivery”. A police officer has asked him to write down what he saw, in English, because the framing company is Austrian.',
+ 'Some lines are unclear. You go through them together before the officer collects the page.'],
+ fix:{game:'missing-painting', give:['C_driver'], intro:'Edit each line so that it says what he means, in natural English.', items:[
+   {id:'d1', act:'fix_driver_said', target:'T-F061C02AE0AD72', text:'A small woman in white gloves said me to wait here.', model:'A small woman in white gloves told me to wait here.', accept:['A small woman in white gloves said to me to wait here.'], must:['\\b(told me|said to me)\\b'], mustNot:['\\bsaid me\\b'], note:'Tell + person + instruction: “told me to wait”.'},
+   {id:'d2', act:'fix_driver_didnt', target:'T-60DA8D949C5D1C', text:'I didn’t saw her face because she wore a scarf.', model:'I didn’t see her face because she wore a scarf.', accept:['I did not see her face because she wore a scarf.'], must:['(didn.?t|did not) see'], mustNot:['(didn.?t|did not) saw'], note:'After didn’t, use the base verb: “didn’t see”.'},
+   {id:'d3', act:'fix_driver_heard', target:'T-CD9D3E64A8CF38', text:'At half past nine I have heard the lift again, and she put a long flat bundle into the back of the van.', model:'At half past nine I heard the lift again, and she put a long flat bundle into the back of the van.', must:['\\bheard\\b'], mustNot:['have heard','.ve heard'], note:'With a finished time such as “at half past nine”, use the past simple: “I heard”.'}]},
+ after:['The corrected statement says what the driver saw: a small woman in white gloves told him to wait, he did not see her face, and at half past nine she loaded a long flat bundle into the van.','You ask the officer outside to seal the van. It will be opened at dawn.'],
  choices:[{label:'Back to the loading bay', to:'bay'}]});
 
 add({id:'bay_floor', place:'Loading bay', title:'Tyre marks and wrapping',
@@ -388,7 +434,7 @@ add({id:'accuse', place:'The accusation', title:'The case against…',
  accuse:true});
 
 add({id:'ending_full', place:'Saturday, 02:40', title:'Case closed',
- text:['You lay it out for the room, one piece at a time. The hooks were unscrewed by someone who knew the fixings. The cameras were switched off with the director’s own card while the guard was outside phoning his sick daughter. The service lift carried the “stolen” painting down to the loading bay, where a conservator’s van was already waiting.',
+ text:['You lay it out for the room, one piece at a time. The hooks were unscrewed by someone who knew the fixings. The cameras were switched off with the director’s own card while the guard was outside phoning his sick daughter. The service lift carried the “stolen” painting down to the loading bay, where a van was already waiting. At dawn the police opened it. The copy was inside, wrapped in blankets, not yet destroyed.',
  'The painting that vanished was a {{forgery}}. Tibor Kerekes had sold the real Blue Hour to Viktor Szalay in September to pay his debts. To cover the sale, he had Eszter Bódi paint a copy. Then, on the night before the lenders’ expert was due to {{authenticate}} it, he staged a theft to collect €2.4 million from the insurer and clear the bank loan with money no one would trace.',
  'Daniel Reiter kept his job after a formal warning. Margit Hollós took the post in Vienna. Viktor Szalay declined to comment but his lawyers called the police within the hour. Réka Balogh sent one message: “Well done.”'],
  ending:true});
@@ -416,6 +462,9 @@ return {GLOSS, S,
   C_receipt:['Receipt: Tibor sold the original to Viktor on 3 September for €1.1M.','Foyer'],
   C_bank:['Bank final notice: €900,000 overdue, deadline 30 November.','Director’s office'],
   C_invoice:['June invoice: canvas to a 1928 pattern, aged varnish and acrylic blues; approved by Tibor.','Conservation lab'],
+  C_row:['Daniel heard a loud altercation between Tibor and Margit at about 20:10.','Control room'],
+  C_zsofi:['Zsófi: Viktor said he was leaving, but came back at about 21:15 asking where the director was.','Cloakroom'],
+  C_driver:['Van driver: a small woman in white gloves told him to wait and put a long flat bundle in the van at 21:30.','Loading bay'],
   C_glove:['Small cotton glove with acrylic blue in the service lift.','Service lift']},
  contradictions:{
   K_daniel:'Daniel said he never left the control room, but the door log shows he was out for 21 minutes.',

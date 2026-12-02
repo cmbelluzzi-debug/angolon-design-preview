@@ -1,0 +1,20 @@
+{
+ "game": "missing-painting",
+ "standard": "docs/games/GAME_LEARNING_STANDARD.md",
+ "activities": [
+  {"id": "fix_zsofi_said", "target": "T-F061C02AE0AD72", "library": ["V8-050", "V8-ACTV018"], "why": "The statement sentence has the library error 'said me' for 'told me'."},
+  {"id": "fix_zsofi_discuss", "target": "T-34FE968B6970AA", "library": ["V8-H10"], "why": "The statement sentence has the library error 'discussed about'."},
+  {"id": "fix_zsofi_advice", "target": "T-23897603A606BA", "library": ["E-17A715767F256D"], "why": "The statement sentence uses 'an advice', the countability error the target covers."},
+  {"id": "fix_driver_said", "target": "T-F061C02AE0AD72", "library": ["V8-ACTV018"], "why": "'said me to wait' is the library's own error for 'told me to wait'."},
+  {"id": "fix_driver_didnt", "target": "T-60DA8D949C5D1C", "library": ["V8-015", "V8-ACTV011"], "why": "'didn't saw' is the 'did or didn't plus base verb' error."},
+  {"id": "fix_driver_heard", "target": "T-CD9D3E64A8CF38", "library": ["E-C113613A25CD4C", "E-EF0DF737DF5C95"], "why": "'at half past nine I have heard' uses present perfect with a finished time, which the target covers."},
+  {"id": "vocab_altercation", "target": "T-0F9AE2B50205EF", "library": ["V8-NEW008"], "why": "The guard describes a loud, angry argument, so the player chooses between altercation and disagreement, exactly the target's contrast."},
+  {"id": "vocab_belittle", "target": "T-9284D51AAB87FD", "library": ["V8-NEW009"], "why": "Margit says the director belittles her work; the question is what belittle means compared with mock."},
+  {"id": "vocab_losttrack", "target": "T-3C54A08295C270", "library": ["V8-N05"], "why": "Daniel says he lost track of time on the phone; the question is what that expression means."}
+ ],
+ "untagged": [
+  "Reading checks: the library has no supported teaching target for reading comprehension, so none is claimed.",
+  "Reasoning and accusation steps: logic and deduction, no library target.",
+  "Case vocabulary review (evasive, discrepancy, reluctant, conceal): no matching library targets, so none is claimed."
+ ]
+}
