@@ -1,0 +1,2 @@
+/* Games page: registry cards (site/worlds/games.js) */
+.game-card .game-meta{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.game-card .game-edu{font-size:.93rem}.game-card .game-learning{font-size:.85rem;margin:2px 0}.game-card .game-launch{margin-top:8px;min-height:46px;justify-content:center}

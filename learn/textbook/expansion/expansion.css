@@ -102,3 +102,13 @@ details.v54-more{margin-top:6px}details.v54-more summary{cursor:pointer;font-wei
 .v55-verified{border-color:#1f6feb55;background:#f3f7ff}
 .v55-practice{font-weight:700;color:#4b5670}.v55-practice.on{color:#1f8f7a}
 .v55-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+/* Teaching Clarity (site/shared/js/clarity.js) */
+.cl-prompt{margin:4px 0 8px}.cl-instruction{margin:0;font-weight:700;color:#8A5F1F}.cl-sentence{margin:.2em 0;font-size:1.12rem;line-height:1.5}
+.cl-options{margin:.2em 0}.cl-direction{margin:.3em 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.cl-dir-label{font-size:.85rem;font-weight:700;color:#8A5F1F}.cl-dir{font-style:italic}
+.cl-hintbtn{font:inherit;font-size:.88rem;min-height:36px;padding:4px 12px;border:1px solid #D9B46C;border-radius:999px;background:#FBF4E2;color:#0B3F4C;cursor:pointer}.cl-hintbtn:focus-visible{outline:3px solid #0E5A6A;outline-offset:2px}
+.cl-hint{display:block;flex-basis:100%;background:#DDE8D6;border-radius:10px;padding:8px 12px;font-size:.93rem}.cl-hint[hidden]{display:none}
+.cl-feedback{margin:8px 0;padding:10px 14px;background:#fff;border-left:4px solid #AD905A;border-radius:10px}.cl-line{margin:.35em 0}
+.cl-del{color:#9e2a22;text-decoration:line-through;text-decoration-thickness:2px}.cl-ins{color:#2f6b4a;font-weight:700;text-decoration:none;background:#E6F0DF;border-radius:3px;padding:0 2px}
+.cl-status{margin:.2em 0 .5em;font-weight:600}.cl-status.ok{color:#2f6b4a}.cl-status.diff{color:#8A5F1F}
+.cl-kind{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700;background:#DDE8D6;color:#2E4A33;border:1px solid #8FA58A}.cl-kind-meaning{background:#DCE9EE;color:#0B3F4C;border-color:#8AB3BF}.cl-kind-style{background:#F4E5C3;color:#5A3A1E;border-color:#D9B46C}
+.cl-explain{margin:.5em 0}.cl-nohu{color:#7a5a36}.cl-contrast ul{margin:.3em 0;padding-left:1.1em}.cl-contrast li{margin:.25em 0}.cl-ex{font-weight:700}

@@ -58,13 +58,13 @@
         const r1 = h('button',{type:'button',class:'btn small',onclick:()=>rate(true)}, tr('I had it','Jó volt')), r3 = h('button',{type:'button',class:'btn small',onclick:()=>rate(true)}, tr('My version also works','Az enyém is jó')), r2 = h('button',{type:'button',class:'btn small alt',onclick:()=>rate(false)}, tr('Not yet','Még nem'));
         const rw = h('div',{style:'display:none;margin-top:6px'}, h('span',{class:'meta'}, tr('How did you do? ','Hogy sikerült? ')), r1, ' ', r3, ' ', r2);
         const show = () => { if (revealed) return; revealed = true; inp.disabled = true; btn.disabled = true;
-          out.innerHTML = ''; out.append(h('div',{}, h('b',{}, tr('Model answer: ','Minta: ')), h('span',{class:'good'}, x.answer)));
-          if (x.alts && x.alts.length) out.append(h('div',{}, h('b',{}, tr('Also correct: ','Szintén helyes: ')), x.alts.join(' / ')));
-          if (x.note) out.append(h('div',{class:'meta'}, x.note));
+          out.innerHTML = '';
+          if (window.AngolonClarity) out.append(AngolonClarity.renderFeedback(x, inp.value, HU() ? 'hu' : 'en'));
+          else { out.append(h('div',{}, h('b',{}, tr('Model answer: ','Minta: ')), h('span',{class:'good'}, x.answer))); if (x.note) out.append(h('div',{class:'meta'}, x.note)); }
           out.append(h('div',{class:'meta'}, tr('Other correct versions may exist. Compare the meaning, not only the words.','Más helyes változat is létezhet. A jelentést hasonlítsd össze, ne csak a szavakat.'))); rw.style.display=''; };
         const btn = h('button',{type:'button',class:'btn small',onclick:show}, tr('Show model answer','Minta megjelenítése'));
         inp.addEventListener('keydown', e => { if (e.key==='Enter') show(); });
-        cards.append(h('div',{class:'v53-q','data-id':x.id}, h('p',{}, h('b',{}, (i+1)+'. '), h('s',{}, x.prompt)), inp, ' ', btn, out, rw)); });
+        cards.append(h('div',{class:'v53-q','data-id':x.id}, h('p',{}, h('b',{}, (i+1)+'. ')), (window.AngolonClarity ? AngolonClarity.renderPrompt(x, HU() ? 'hu' : 'en') : h('p',{}, x.prompt)), inp, ' ', btn, out, rw)); });
       upd(); };
     build(); root.append(cards, sc, h('p',{}, h('button',{type:'button',class:'btn small alt',onclick:build}, tr('Try again from the start','Újra az elejétől'))));
     const ix = d.groups.indexOf(g), nx = d.groups[(ix+1)%d.groups.length];
